@@ -1,0 +1,1693 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>수싸움: 삼국전략</title>
+    <!-- Verified & Built: 2026-12-03 -->
+    <style>
+      :root {
+        --bg: #090a0f;
+        --card-bg: #13151f;
+        --card-border: #222638;
+        --primary: #e63946;
+        --primary-glow: rgba(230, 57, 70, 0.3);
+        --accent: #f4a261;
+        --accent-glow: rgba(244, 162, 97, 0.3);
+        --text: #f1faee;
+        --text-dim: #a8dadc;
+        --text-muted: #6c757d;
+        --success: #2a9d8f;
+        --danger: #e63946;
+        --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      }
+
+      * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+      body {
+        margin: 0;
+        padding: 0;
+        background-color: var(--bg);
+        color: var(--text);
+        font-family: var(--font);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        overflow-x: hidden;
+      }
+
+      #app {
+        width: 100%;
+        max-width: 480px;
+        height: 100vh;
+        max-height: 920px;
+        background: var(--bg);
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        box-shadow: 0 0 40px rgba(0,0,0,0.8);
+        border: 1px solid var(--card-border);
+      }
+
+      @media (min-width: 481px) {
+        #app {
+          border-radius: 24px;
+          height: 90vh;
+        }
+      }
+
+      .screen {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        padding: 14px;
+        overflow-y: auto;
+        display: none;
+        animation: fadeIn 0.25s ease-out forwards;
+      }
+      .screen.active { display: flex; }
+
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      h1, h2, h3 { margin: 0; font-weight: 800; letter-spacing: -0.5px; }
+      p { margin: 0; color: var(--text-dim); }
+      
+      .btn {
+        background: linear-gradient(135deg, #e63946, #c1121f);
+        color: white;
+        border: none;
+        border-radius: 14px;
+        padding: 12px 18px;
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 6px 20px var(--primary-glow);
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        min-height: 46px;
+      }
+      .btn:active { transform: scale(0.97); }
+      .btn.secondary {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        color: var(--text);
+        box-shadow: none;
+      }
+      .btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+        filter: grayscale(0.8);
+      }
+
+      .top-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 12px;
+        background: var(--card-bg);
+        border-bottom: 1px solid var(--card-border);
+        font-size: 0.8rem;
+        gap: 6px;
+      }
+      .stat-badge {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        background: rgba(255,255,255,0.05);
+        padding: 4px 8px;
+        border-radius: 16px;
+        border: 1px solid var(--card-border);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      /* 메인 타이틀 화면 */
+      #screen-title {
+        justify-content: space-between;
+        text-align: center;
+        background: radial-gradient(circle at center, #1b1f30 0%, var(--bg) 70%);
+      }
+      .game-logo {
+        font-size: 2.3rem;
+        font-weight: 900;
+        color: var(--primary);
+        text-shadow: 0 0 30px var(--primary-glow);
+        margin-bottom: 2px;
+        letter-spacing: 2px;
+      }
+      .game-subtitle {
+        font-size: 1rem;
+        color: var(--text-dim);
+        margin-bottom: 10px;
+      }
+
+      .title-gen-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin: 8px 0 12px 0;
+      }
+      .title-gen-card {
+        background: var(--card-bg);
+        border: 2px solid var(--card-border);
+        border-radius: 12px;
+        padding: 8px 6px;
+        cursor: pointer;
+        text-align: center;
+        transition: all 0.2s;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+      }
+      .title-gen-card.selected {
+        border-color: var(--primary);
+        background: rgba(230,57,70,0.15);
+        box-shadow: 0 0 15px var(--primary-glow);
+      }
+
+      /* 전투 화면 레이아웃 */
+      .battle-arena {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin: 4px 0;
+        overflow-y: auto;
+        padding-bottom: 70px;
+      }
+
+      .generals-compare {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .general-mini-card {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 8px;
+        padding: 5px 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .general-mini-card.enemy-side { border-color: rgba(230,57,70,0.3); }
+      .general-mini-card.player-side { border-color: rgba(42,157,143,0.3); }
+      .gen-tag {
+        font-size: 0.55rem;
+        padding: 1px 4px;
+        border-radius: 4px;
+        align-self: flex-start;
+        font-weight: 700;
+      }
+      .gen-tag.p { background: rgba(42,157,143,0.2); color: var(--success); }
+      .gen-tag.e { background: rgba(230,57,70,0.2); color: var(--danger); }
+      .gen-name { font-size: 0.8rem; font-weight: 800; }
+      .gen-stats { font-size: 0.68rem; color: var(--text-dim); display: flex; gap: 4px; }
+      .gen-trait { font-size: 0.62rem; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+      /* 상태 바 영역 */
+      .momentum-status-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        font-size: 0.72rem;
+      }
+      .momentum-box {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 8px;
+        padding: 5px 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      /* 단서(기척) 시스템 카드 */
+      .clue-panel {
+        background: rgba(244,162,97,0.08);
+        border: 1px dashed var(--accent);
+        border-radius: 8px;
+        padding: 6px 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      .clue-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: var(--accent);
+      }
+      .clue-items {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        font-size: 0.72rem;
+      }
+      .clue-item {
+        background: rgba(0,0,0,0.25);
+        padding: 3px 6px;
+        border-radius: 4px;
+        border-left: 3px solid var(--accent);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        max-height: 2.4em;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .clue-item span:first-child {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .clue-item.verified-real { border-left-color: var(--success); background: rgba(42,157,143,0.12); }
+      .clue-item.verified-fake { border-left-color: var(--danger); background: rgba(230,57,70,0.12); }
+
+      .combatant-card {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 10px;
+        padding: 6px 8px;
+        position: relative;
+      }
+      .combatant-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2px;
+      }
+      .hp-bar-container {
+        background: rgba(255,255,255,0.1);
+        height: 6px;
+        border-radius: 3px;
+        overflow: hidden;
+        margin-top: 2px;
+      }
+      .hp-bar {
+        height: 100%;
+        background: var(--success);
+        width: 100%;
+        transition: width 0.4s ease, background 0.3s;
+      }
+      .hp-bar.low { background: var(--danger); }
+
+      .matchup-flow-bar {
+        background: rgba(255,255,255,0.03);
+        border: 1px solid var(--card-border);
+        border-radius: 6px;
+        padding: 3px 5px;
+        font-size: 0.68rem;
+        text-align: center;
+        color: var(--text-dim);
+      }
+
+      .command-section-fixed {
+        position: sticky;
+        bottom: 0;
+        background: var(--bg);
+        border-top: 1px solid var(--card-border);
+        padding: 8px 14px 72px 14px;
+        margin: 0 -14px -14px -14px;
+        z-index: 50;
+        box-shadow: 0 -4px 20px rgba(0,0,0,0.6);
+      }
+
+      .command-prompt-guide {
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: var(--accent);
+        text-align: center;
+        margin-bottom: 5px;
+        background: rgba(244,162,97,0.12);
+        padding: 3px 6px;
+        border-radius: 6px;
+        border: 1px solid rgba(244,162,97,0.3);
+      }
+
+      .command-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+      }
+      .cmd-btn {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 8px;
+        padding: 6px 2px;
+        color: var(--text);
+        font-size: 0.78rem;
+        font-weight: 700;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1px;
+        transition: all 0.15s;
+        min-height: 96px;
+        justify-content: center;
+      }
+      .cmd-btn:hover:not(:disabled) { border-color: var(--accent); }
+      .cmd-btn:active:not(:disabled) { transform: scale(0.96); background: rgba(255,255,255,0.05); }
+      .cmd-btn .desc { font-size: 0.55rem; color: var(--text-muted); font-weight: normal; white-space: nowrap; }
+      .cmd-btn .cost { font-size: 0.58rem; color: var(--accent); font-weight: 700; white-space: nowrap; }
+
+      .cmd-main { font-weight: 800; font-size: 0.95rem; display:block; }
+      .cmd-beats { font-size: 0.66rem; color: #6ee7a8; display:block; line-height:1.25; }
+      .cmd-loses { font-size: 0.66rem; color: #ff8a8a; display:block; line-height:1.25; }
+      .cmd-clash { font-size: 0.62rem; color: #9aa5b1; display:block; line-height:1.25; }
+
+      .mf-chain { font-size: 1rem; letter-spacing: 1px; }
+      .mf-chain b { color: var(--accent); margin: 0 3px; font-weight: 900; }
+      .mf-hint { font-size: 0.62rem; color: var(--text-dim); margin-left: 6px; }
+      .matchup-flow-bar { display:flex; align-items:center; justify-content:center; gap:4px; }
+
+      .ring-box { position:relative; width:190px; height:190px; margin:0 auto; }
+      .ring-svg { position:absolute; inset:0; width:100%; height:100%; }
+      .ring-node { position:absolute; transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; gap:1px; }
+      .ring-node .rn-icon { font-size:1.35rem; line-height:1; }
+      .ring-node .rn-name { font-size:0.66rem; font-weight:700; color:var(--text); }
+      .n-top { left:50%; top:19%; }
+      .n-right { left:81%; top:50%; }
+      .n-bottom { left:50%; top:81%; }
+      .n-left { left:19%; top:50%; }
+      .ring-center { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font-size:0.62rem; color:var(--text-dim); text-align:center; line-height:1.2; }
+
+      .battle-log {
+        background: rgba(0,0,0,0.3);
+        border: 1px solid var(--card-border);
+        border-radius: 6px;
+        padding: 5px 7px;
+        font-size: 0.7rem;
+        max-height: 52px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      @media (max-height: 640px) {
+        .screen { padding: 10px; }
+        .battle-arena { gap: 4px; }
+        .general-mini-card { padding: 4px; }
+        .momentum-box { padding: 4px 6px; font-size: 0.68rem; }
+        .clue-panel { padding: 4px 6px; }
+        .combatant-card { padding: 4px 6px; }
+        .battle-log { max-height: 38px; font-size: 0.65rem; }
+        .cmd-btn { padding: 5px 2px; min-height: 42px; font-size: 0.72rem; }
+      }
+
+      /* 정비 화면 탭 스타일 */
+      .shop-tabs {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 10px;
+        border-bottom: 1px solid var(--card-border);
+        padding-bottom: 6px;
+      }
+      .shop-tab-btn {
+        flex: 1;
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 10px;
+        padding: 8px;
+        color: var(--text-dim);
+        font-weight: 700;
+        font-size: 0.85rem;
+        cursor: pointer;
+        text-align: center;
+      }
+      .shop-tab-btn.active {
+        background: rgba(230,57,70,0.15);
+        border-color: var(--primary);
+        color: var(--text);
+      }
+      .shop-panel { display: none; flex-direction: column; gap: 8px; }
+      .shop-panel.active { display: flex; }
+
+      .section-title {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: var(--accent);
+        margin-bottom: 4px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .upgrade-row, .item-card, .general-shop-card {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 10px;
+        padding: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+      .general-shop-card.owned {
+        border-color: var(--success);
+        background: rgba(42,157,143,0.05);
+      }
+
+      /* 팝업 오버레이 */
+      .overlay {
+        position: absolute;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.85);
+        backdrop-filter: blur(4px);
+        display: none;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+        z-index: 100;
+        opacity: 0;
+        pointer-events: none;
+        visibility: hidden;
+        transition: opacity 0.2s, visibility 0.2s;
+      }
+      .overlay.active {
+        display: flex;
+        opacity: 1;
+        pointer-events: auto;
+        visibility: visible;
+      }
+
+      .popup-box {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 18px;
+        padding: 18px;
+        width: 100%;
+        max-width: 340px;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      }
+
+      .round-battle-display {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin: 12px 0 10px 0;
+      }
+      .round-cmd-box {
+        background: rgba(255,255,255,0.06);
+        border: 1px solid var(--card-border);
+        border-radius: 10px;
+        padding: 8px 6px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+      }
+      .round-cmd-box.player { border-color: rgba(42,157,143,0.5); background: rgba(42,157,143,0.1); }
+      .round-cmd-box.enemy { border-color: rgba(230,57,70,0.5); background: rgba(230,57,70,0.1); }
+      .round-cmd-icon { font-size: 1.8rem; line-height: 1; }
+      .round-cmd-label { font-size: 0.8rem; font-weight: 800; }
+      .round-vs { font-size: 0.95rem; font-weight: 900; color: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <!-- 1. 타이틀 화면 -->
+      <div id="screen-title" class="screen active">
+        <div>
+          <div class="game-logo">⚔️ 수싸움</div>
+          <div class="game-subtitle">기척 읽기 & 카드 수싸움 전략전</div>
+        <div style="text-align: center; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 6px;">
+          명령마다 <strong>각 2장</strong>의 카드가 있고, 4종을 모두 소진하면 <strong>각 2장으로 리필</strong>됩니다. 적의 남은 카드를 읽고 수를 정하세요.
+        </div>
+        </div>
+
+        <div>
+          <div style="font-size: 0.85rem; font-weight: 700; color: var(--accent); margin-bottom: 4px; text-align: left;">⭐ 출전할 기본 장수 선택</div>
+          <div class="title-gen-grid" id="title-gen-grid"></div>
+        </div>
+
+        <div>
+          <button class="btn" onclick="startBattleFromTitle()">전투 시작하기 ➔</button>
+          <div style="text-align:center; font-size:0.78rem; color:var(--text-muted); margin-top: 8px;">
+            최고 기록: <span id="high-wave">1</span> 웨이브 (점수: <span id="high-score">0</span>)
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. 전투 화면 -->
+      <div id="screen-battle" class="screen">
+        <div class="top-bar">
+          <div class="stat-badge">🚩 <span id="ui-wave">1웨이브</span></div>
+          <div class="stat-badge">💰 <span id="ui-gold">100</span>G</div>
+          <div class="stat-badge">🔍 정찰: <strong id="ui-scout-tokens" style="color:var(--accent);">3</strong></div>
+          <div class="stat-badge">🔥 콤보 <span id="ui-combo">0</span></div>
+        </div>
+
+        <div class="battle-arena">
+          <!-- 장수 카드 비교 (적 / 내 장수) -->
+          <div class="generals-compare">
+            <div class="general-mini-card player-side">
+              <span class="gen-tag p">내 출전 장수</span>
+              <div class="gen-name" id="ui-player-gen-name">관우</div>
+              <div class="gen-stats">
+                <span>⚔️ 공: <strong id="ui-player-gen-atk">42</strong></span>
+                <span>🛡️ 방: <strong id="ui-player-gen-def">18</strong></span>
+              </div>
+              <div class="gen-trait" id="ui-player-gen-trait">특성: 무신</div>
+            </div>
+            <div class="general-mini-card enemy-side">
+              <span class="gen-tag e">적 장수</span>
+              <div class="gen-name" id="ui-enemy-gen-name">장보</div>
+              <div class="gen-stats">
+                <span>⚔️ 공: <strong id="ui-enemy-gen-atk">22</strong></span>
+                <span>🛡️ 방: <strong id="ui-enemy-gen-def">8</strong></span>
+              </div>
+              <div class="gen-trait" id="ui-enemy-gen-trait">특성: 황건 선봉</div>
+            </div>
+          </div>
+
+          <!-- 카드 현황 표시 영역 -->
+          <div class="momentum-status-row" id="cards-status-row">
+            <div class="momentum-box" id="ui-player-momentum" style="flex-direction:column; align-items:flex-start; gap:2px;">
+              <span>⚔️ 내 카드 현황</span>
+            </div>
+            <div class="momentum-box" id="ui-enemy-momentum" style="flex-direction:column; align-items:flex-start; gap:2px;">
+              <span>🛡️ 적 카드 현황</span>
+            </div>
+          </div>
+
+          <!-- 기척(단서) 시스템 패널 -->
+          <div class="clue-panel" id="clue-panel">
+            <div class="clue-header">
+              <span>📡 전장 첩보 단서</span>
+              <button class="btn secondary" id="btn-scout" onclick="useScout()" style="width:auto; padding:3px 8px; font-size:0.72rem; min-height:26px;">
+                🔍 정찰 (토큰 <span id="scout-cost-num">1</span>)
+              </button>
+            </div>
+            <div class="clue-items" id="clue-items-container">
+              <!-- 동적 생성 -->
+            </div>
+          </div>
+
+          <!-- 적 군세 카드 -->
+          <div class="combatant-card" id="enemy-card">
+            <div class="combatant-header">
+              <div>
+                <h3 id="enemy-name" style="font-size:0.9rem;">적 군세</h3>
+                <p id="enemy-title" style="font-size:0.7rem;">Lv.1 정찰대</p>
+              </div>
+              <div style="text-align:right; font-size:0.85rem;">
+                <span id="enemy-hp-text">100 / 100</span>
+              </div>
+            </div>
+            <div class="hp-bar-container">
+              <div class="hp-bar" id="enemy-hp-bar"></div>
+            </div>
+          </div>
+
+          <!-- 전투 로그 -->
+          <div class="battle-log" id="battle-log">
+            <div>전투가 시작되었습니다. 적의 남은 카드를 읽고 수를 정하세요!</div>
+          </div>
+
+          <!-- 내 군세 및 조작 -->
+          <div class="combatant-card">
+            <div class="combatant-header">
+              <div>
+                <h3 style="font-size:0.9rem;">아군 본진</h3>
+                <p id="combo-bonus-indicator" style="font-size:0.7rem; color:var(--accent);">연계 보너스 대기중</p>
+              </div>
+              <div style="text-align:right; font-size:0.85rem;">
+                <span id="player-hp-text">100 / 100</span>
+              </div>
+            </div>
+            <div class="hp-bar-container">
+              <div class="hp-bar" id="player-hp-bar"></div>
+            </div>
+
+            <!-- 상성 흐름 표시 바 -->
+            <div class="matchup-flow-bar" style="margin-top:4px; cursor:pointer;" onclick="openModal('overlay-matchup')">
+              <span style="font-weight:700; color:var(--accent);">상성</span>
+              <span class="mf-chain">⚔️<b>›</b>🛡️<b>›</b>🐎<b>›</b>🔥<b>›</b>⚔️</span>
+              <span class="mf-hint">눌러서 보기</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 하단 고정 명령 영역 -->
+        <div class="command-section-fixed">
+          <div class="command-prompt-guide" id="command-prompt-guide">
+            첩보를 읽고 명령을 선택하세요
+          </div>
+          <div class="command-grid" id="command-buttons">
+            <button class="cmd-btn" id="btn-adv" onclick="playerChoice('adv')">
+              <span class="cmd-main">⚔️ 진격</span>
+              <span class="cost">잔여 [2]</span>
+              <span class="cmd-beats">이김 🛡️버티기</span>
+              <span class="cmd-loses">짐 🔥화계</span>
+              <span class="cmd-clash">교착 🐎측면</span>
+            </button>
+            <button class="cmd-btn" id="btn-def" onclick="playerChoice('def')">
+              <span class="cmd-main">🛡️ 버티기</span>
+              <span class="cost">잔여 [2]</span>
+              <span class="cmd-beats">이김 🐎측면</span>
+              <span class="cmd-loses">짐 ⚔️진격</span>
+              <span class="cmd-clash">교착 🔥화계</span>
+            </button>
+            <button class="cmd-btn" id="btn-fln" onclick="playerChoice('fln')">
+              <span class="cmd-main">🐎 측면</span>
+              <span class="cost">잔여 [2]</span>
+              <span class="cmd-beats">이김 🔥화계</span>
+              <span class="cmd-loses">짐 🛡️버티기</span>
+              <span class="cmd-clash">교착 ⚔️진격</span>
+            </button>
+            <button class="cmd-btn" id="btn-fir" onclick="playerChoice('fir')">
+              <span class="cmd-main">🔥 화계</span>
+              <span class="cost">잔여 [2]</span>
+              <span class="cmd-beats">이김 ⚔️진격</span>
+              <span class="cmd-loses">짐 🐎측면</span>
+              <span class="cmd-clash">교착 🛡️버티기</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 정비 화면 -->
+      <div id="screen-shop" class="screen">
+        <div class="top-bar">
+          <div class="stat-badge">🎉 <span id="shop-wave-title">1웨이브 돌파!</span> (+정찰 토큰 1 회복)</div>
+          <div class="stat-badge">💰 <span id="shop-gold">150</span>G</div>
+        </div>
+
+        <div style="margin-top: 10px;">
+          <div class="shop-tabs">
+            <button class="shop-tab-btn active" onclick="switchShopTab('stat')">📈 스탯/아이템</button>
+            <button class="shop-tab-btn" onclick="switchShopTab('general')">👥 장수 관리</button>
+          </div>
+        </div>
+
+        <div class="shop-panel active" id="panel-stat" style="flex: 1; overflow-y: auto; gap: 10px;">
+          <div>
+            <div class="section-title">📈 군세 강화 (스탯)</div>
+            <div style="display: flex; flex-direction: column; gap: 6px;" id="stat-upgrades-list"></div>
+          </div>
+          <div>
+            <div class="section-title">🛒 병참 장비 (아이템)</div>
+            <div style="display: flex; flex-direction: column; gap: 6px;" id="items-shop-list"></div>
+          </div>
+        </div>
+
+        <div class="shop-panel" id="panel-general" style="flex: 1; overflow-y: auto; gap: 8px;">
+          <div class="section-title">⭐ 장수 영입 및 출전 관리</div>
+          <p style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 2px;">보유한 장수를 선택하여 출전시키고, 골드로 영입하거나 강화하세요!</p>
+          <div style="display: flex; flex-direction: column; gap: 6px;" id="generals-shop-list"></div>
+        </div>
+
+        <div style="margin-top: 10px;">
+          <button class="btn" onclick="nextWaveStart()">다음 전투로 진격하기 ➔</button>
+        </div>
+      </div>
+
+      <!-- 4. 게임 오버 팝업 -->
+      <div id="overlay-gameover" class="overlay">
+        <div class="popup-box">
+          <h2 style="color: var(--danger); margin-bottom: 10px; font-size: 1.7rem;">패배</h2>
+          <p id="gameover-desc" style="margin-bottom: 16px; line-height: 1.4; font-size: 0.9rem;">전장에서 군세가 무너졌습니다...</p>
+          <div style="background: rgba(255,255,255,0.05); border-radius: 12px; padding: 10px; margin-bottom: 16px; font-size: 0.9rem;">
+            도달 웨이브: <strong id="go-wave" style="color:var(--accent);">1</strong><br>
+            최종 점수: <strong id="go-score" style="color:var(--primary);">0</strong> 점
+          </div>
+          <button class="btn" onclick="returnToTitle()">타이틀로 돌아가기</button>
+        </div>
+      </div>
+
+      <!-- 상성 관계도 팝업 -->
+      <div id="overlay-matchup" class="overlay">
+        <div class="popup-box" style="max-width:340px;">
+          <h2 style="font-size:1.15rem; margin-bottom:4px;">상성 관계도</h2>
+          <p style="font-size:0.72rem; color:var(--text-dim); margin-bottom:10px;">화살표 방향이 이기는 쪽입니다</p>
+
+          <div class="ring-box">
+            <svg class="ring-svg" viewBox="0 0 200 200">
+              <defs>
+                <marker id="ah" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+                  <path d="M0,0 L7,3.5 L0,7 Z" fill="#f4a261"/>
+                </marker>
+              </defs>
+              <circle cx="100" cy="100" r="62" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="1"/>
+              <line x1="121.2" y1="41.7" x2="78.8" y2="158.3" stroke="rgba(255,255,255,0.22)" stroke-width="1.6" stroke-dasharray="5 5"/>
+              <line x1="158.3" y1="78.8" x2="41.7" y2="121.2" stroke="rgba(255,255,255,0.22)" stroke-width="1.6" stroke-dasharray="5 5"/>
+              <path d="M121.2,41.7 A62,62 0 0 1 158.3,78.8" fill="none" stroke="#f4a261" stroke-width="2.4" marker-end="url(#ah)"/>
+              <path d="M158.3,121.2 A62,62 0 0 1 121.2,158.3" fill="none" stroke="#f4a261" stroke-width="2.4" marker-end="url(#ah)"/>
+              <path d="M78.8,158.3 A62,62 0 0 1 41.7,121.2" fill="none" stroke="#f4a261" stroke-width="2.4" marker-end="url(#ah)"/>
+              <path d="M41.7,78.8 A62,62 0 0 1 78.8,41.7" fill="none" stroke="#f4a261" stroke-width="2.4" marker-end="url(#ah)"/>
+            </svg>
+            <div class="ring-node n-top"><span class="rn-icon">⚔️</span><span class="rn-name">진격</span></div>
+            <div class="ring-node n-right"><span class="rn-icon">🛡️</span><span class="rn-name">버티기</span></div>
+            <div class="ring-node n-bottom"><span class="rn-icon">🐎</span><span class="rn-name">측면</span></div>
+            <div class="ring-node n-left"><span class="rn-icon">🔥</span><span class="rn-name">화계</span></div>
+            <div class="ring-center">이기는<br>방향</div>
+          </div>
+
+          <div style="text-align:left; font-size:0.78rem; line-height:1.7; margin-top:10px;">
+            <div>⚔️ 진격 → 🛡️ 버티기 → 🐎 측면 → 🔥 화계 → ⚔️ 진격</div>
+            <div style="color:#9aa5b1; font-size:0.72rem; margin-top:2px;">점선으로 이어진 조합(진격↔측면, 버티기↔화계)은 교착 — 양쪽 모두 소량 피해</div>
+            <div style="color:var(--text-dim); font-size:0.72rem; margin-top:4px;">같은 명령이면 장수 공격력 대결, 그것도 같으면 무승부</div>
+          </div>
+
+          <button class="btn" style="margin-top:14px;" onclick="closeModal('overlay-matchup')">닫기</button>
+        </div>
+      </div>
+
+      <!-- 라운드 결과 팝업 -->
+      <div id="overlay-round" class="overlay" style="background: rgba(0,0,0,0.6);">
+        <div class="popup-box" style="transform: scale(1.03); background: rgba(19,21,31,0.98); border: 2px solid var(--accent); padding: 16px;">
+          <div id="round-winner-title" style="font-size: 1.2rem; font-weight: 900; margin-bottom: 2px;">진격 승리!</div>
+          
+          <div class="round-battle-display" id="round-battle-display">
+            <div class="round-cmd-box player">
+              <div class="round-cmd-icon" id="round-p-icon">⚔️</div>
+              <div class="round-cmd-label" id="round-p-label">진격</div>
+              <div style="font-size: 0.6rem; color: var(--success);">내 명령</div>
+            </div>
+            <div class="round-vs">VS</div>
+            <div class="round-cmd-box enemy">
+              <div class="round-cmd-icon" id="round-e-icon">🔥</div>
+              <div class="round-cmd-label" id="round-e-label">화계</div>
+              <div style="font-size: 0.6rem; color: var(--danger);">적 명령</div>
+            </div>
+          </div>
+
+          <div id="round-detail-desc" style="font-size: 0.78rem; color: var(--text-dim); line-height: 1.3;">적의 방어선을 뚫었습니다.</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const ALL_GENERALS = [
+        { id: 'zhaoyun', name: '조운', type: '균형형', atk: 32, def: 15, trait: '백은사기: 균형 잡힌 무예', cost: 0, unlocked: true },
+        { id: 'guanyu', name: '관우', type: '공격형', atk: 42, def: 12, trait: '무신재림: 강력한 공격 타격', cost: 0, unlocked: true },
+        { id: 'zhangfei', name: '장비', type: '공격형', atk: 40, def: 10, trait: '당양교: 파괴적인 돌격', cost: 0, unlocked: true },
+        { id: 'lvbu', name: '여포', type: '공격형', atk: 52, def: 8, trait: '천하무적: 압도적인 무력', cost: 160, unlocked: false },
+        { id: 'zhugeliang', name: '제갈량', type: '전술형', atk: 28, def: 22, trait: '팔阵도: 화계 및 전술 증폭', cost: 120, unlocked: false },
+        { id: 'simayi', name: '사마의', type: '전술형', atk: 29, def: 21, trait: '낭고지상: 상대 전술 완벽 간파', cost: 120, unlocked: false },
+        { id: 'huangzhong', name: '황충', type: '공격형', atk: 38, def: 11, trait: '백발백중: 정밀 타격', cost: 90, unlocked: false },
+        { id: 'machao', name: '마초', type: '공격형', atk: 39, def: 10, trait: '금마초: 질풍노도 돌격', cost: 100, unlocked: false },
+        { id: 'xiahoudun', name: '하후돈', type: '방어형', atk: 30, def: 24, trait: '발생백안: 굳건한 철갑', cost: 90, unlocked: false },
+        { id: 'zhouyu', name: '주유', type: '전술형', atk: 36, def: 14, trait: '적벽화공: 화계 치명타', cost: 110, unlocked: false },
+        { id: 'jiangwei', name: '강유', type: '균형형', atk: 34, def: 17, trait: '기산북벌: 안정적 공방', cost: 100, unlocked: false },
+        { id: 'dianwei', name: '전위', type: '방어형', atk: 32, def: 25, trait: '고조수: 든든한 방패막', cost: 95, unlocked: false }
+      ];
+
+      const cmdNames = { 'adv': '진격', 'def': '버티기', 'fln': '측면', 'fir': '화계' };
+      const cmdIcons = { 'adv': '⚔️', 'def': '🛡️', 'fln': '🐎', 'fir': '🔥' };
+
+      const clueTexts = {
+        'adv': '적 좌익에서 먼지가 크게 인다',
+        'def': '적이 방패를 세우고 진을 굳힌다',
+        'fln': '적 기병이 측면으로 돌기 시작했다',
+        'fir': '적 후방에 화공 물자가 쌓인다'
+      };
+
+      let state = {
+        wave: 1,
+        score: 0,
+        gold: 120,
+        combo: 0,
+        scoutTokens: 3,
+        player: {
+          hp: 100,
+          maxHp: 100,
+          atk: 25,
+          def: 10,
+          cards: { adv: 2, def: 2, fln: 2, fir: 2 },
+          activeGeneralId: 'guanyu'
+        },
+        generals: {
+          'guanyu': { level: 1, atk: 42, def: 12 },
+          'zhaoyun': { level: 1, atk: 32, def: 15 },
+          'zhangfei': { level: 1, atk: 40, def: 10 }
+        },
+        unlockedGenerals: ['guanyu', 'zhaoyun', 'zhangfei'],
+        enemy: {
+          name: "장보",
+          title: "황건적 선봉장",
+          hp: 120,
+          maxHp: 120,
+          atk: 22,
+          def: 8,
+          level: 1,
+          cards: { adv: 2, def: 2, fln: 2, fir: 2 },
+          readSkill: 0.15,
+          generalName: "장보",
+          generalAtk: 22,
+          generalDef: 8,
+          generalTrait: "황건적 선봉"
+        },
+        items: { healKit: 1, shield: 0, fireScroll: 0 },
+        upgrades: { atkLevel: 0, defLevel: 0, hpLevel: 0 },
+        currentClues: [],
+        aiNextCmd: 'adv',
+        lastPlayerCmd: null,
+        consecutiveCount: 0
+      };
+
+      let selectedStarterId = 'guanyu';
+
+      function renderTitleGenerals() {
+        let gridEl = document.getElementById('title-gen-grid');
+        if (!gridEl) return;
+        let starters = ALL_GENERALS.filter(g => g.cost === 0);
+        let html = '';
+        starters.forEach(g => {
+          let isSelected = g.id === selectedStarterId;
+          html += `
+            <div class="title-gen-card ${isSelected ? 'selected' : ''}" onclick="selectStarterOnTitle('${g.id}')">
+              <div style="font-size: 0.9rem; font-weight: 800;">${g.name}</div>
+              <div style="font-size: 0.65rem; color: var(--accent);">${g.type}</div>
+              <div style="font-size: 0.72rem; color: var(--text-dim); margin-top: 2px;">⚔️ ${g.atk} | 🛡️ ${g.def}</div>
+              <div style="font-size: 0.6rem; color: var(--success); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%;">${g.trait.split(':')[0]}</div>
+            </div>
+          `;
+        });
+        gridEl.innerHTML = html;
+      }
+
+      function selectStarterOnTitle(genId) {
+        selectedStarterId = genId;
+        renderTitleGenerals();
+      }
+
+      function startBattleFromTitle() {
+        selectStartGeneral(selectedStarterId);
+      }
+
+      function loadHighScore() {
+        try {
+          const saved = localStorage.getItem('sussaum_momentum_high');
+          if (saved) {
+            const data = JSON.parse(saved);
+            document.getElementById('high-wave').innerText = data.wave || 1;
+            document.getElementById('high-score').innerText = data.score || 0;
+          }
+        } catch(e) {}
+        renderTitleGenerals();
+      }
+
+      function saveHighScore() {
+        try {
+          const saved = localStorage.getItem('sussaum_momentum_high');
+          let bestWave = state.wave;
+          let bestScore = state.score;
+          if (saved) {
+            const data = JSON.parse(saved);
+            if (data.score > bestScore) {
+              bestScore = data.score;
+              bestWave = Math.max(data.wave, state.wave);
+            }
+          }
+          localStorage.setItem('sussaum_momentum_high', JSON.stringify({ wave: bestWave, score: bestScore }));
+        } catch(e) {}
+      }
+
+      function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+      }
+
+      function openModal(id) {
+        let el = document.getElementById(id);
+        if (!el) return;
+        el.style.display = 'flex';
+        el.style.opacity = '1';
+        el.style.visibility = 'visible';
+        el.style.pointerEvents = 'auto';
+        el.classList.add('active');
+      }
+
+      function closeModal(id) {
+        let el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('active');
+        el.style.opacity = '0';
+        el.style.visibility = 'hidden';
+        el.style.pointerEvents = 'none';
+        el.style.display = 'none';
+      }
+
+      function selectStartGeneral(genId) {
+        state.wave = 1;
+        state.score = 0;
+        state.gold = 120;
+        state.combo = 0;
+        state.scoutTokens = 3;
+        state.player.maxHp = 100;
+        state.player.hp = 100;
+        state.player.atk = 25;
+        state.player.def = 10;
+        state.player.cards = { adv: 2, def: 2, fln: 2, fir: 2 };
+        state.player.activeGeneralId = genId;
+        state.lastPlayerCmd = null;
+        state.consecutiveCount = 0;
+        
+        state.generals = {};
+        state.unlockedGenerals = [];
+        
+        ALL_GENERALS.filter(g => g.cost === 0).forEach(g => {
+          state.unlockedGenerals.push(g.id);
+          state.generals[g.id] = { level: 1, atk: g.atk, def: g.def };
+        });
+
+        state.items = { healKit: 1, shield: 0, fireScroll: 0 };
+        state.upgrades = { atkLevel: 0, defLevel: 0, hpLevel: 0 };
+
+        setupEnemyForWave();
+        startNewRound();
+        showScreen('screen-battle');
+        let activeGen = ALL_GENERALS.find(g => g.id === genId);
+        addLog(`전투 개시! 출전 장수 [${activeGen.name}]와 함께 진격합니다.`);
+      }
+
+      const bosses = {
+        5: { name: "동탁 군세", title: "폭군 승상", hp: 340, atk: 38, def: 18, readSkill: 0.45, genName: "동탁", genAtk: 46, genDef: 20, trait: "폭군의 위압" },
+        10: { name: "여포 군세", title: "천하무적 비장", hp: 520, atk: 55, def: 26, readSkill: 0.65, genName: "여포", genAtk: 64, genDef: 24, trait: "귀신무쌍: 치명적 무력" }
+      };
+
+      const normalEnemies = [
+        ["황건적 본진", "장보 군세", 22, 8, "황건 선봉"],
+        ["서량 기병대", "화웅 군세", 28, 10, "서량 맹격"],
+        ["이각 군세", "곽사 군세", 30, 12, "책략 기습"],
+        ["원술 군단", "원술 군세", 34, 14, "맹주 위엄"],
+        ["건업 수군", "엄백호 군세", 36, 15, "강동 덕왕"],
+        ["완성 수비대", "장수 군세", 39, 16, "기습 돌파"],
+        ["조위 정예", "하후연 군세", 42, 18, "신속 병법"],
+        ["오나라 도독부", "육손 군세", 45, 19, "화계 통찰"],
+        ["사마가문", "사마의 군세", 48, 21, "천계 심판"]
+      ];
+
+      function setupEnemyForWave() {
+        let w = state.wave;
+        if (bosses[w]) {
+          let b = bosses[w];
+          state.enemy = {
+            name: b.name, title: b.title, hp: b.hp, maxHp: b.hp, atk: b.atk, def: b.def, level: w, cards: { adv: 2, def: 2, fln: 2, fir: 2 }, readSkill: b.readSkill,
+            generalName: b.genName, generalAtk: b.genAtk, generalDef: b.genDef, generalTrait: b.trait
+          };
+        } else {
+          let info = normalEnemies[(w - 1) % normalEnemies.length];
+          let hpVal = 100 + w * 28;
+          let atkVal = 20 + w * 4;
+          let defVal = 6 + Math.floor(w * 1.6);
+          let readVal = Math.min(0.85, 0.55 + (w - 1) * 0.04);
+          let genAtkVal = 20 + Math.floor(w * 4.5);
+          let genDefVal = 7 + Math.floor(w * 1.5);
+          state.enemy = {
+            name: `${info[0]} (Lv.${w})`, title: info[1], hp: hpVal, maxHp: hpVal, atk: atkVal, def: defVal, level: w, cards: { adv: 2, def: 2, fln: 2, fir: 2 }, readSkill: readVal,
+            generalName: info[1].split(" ")[0], generalAtk: genAtkVal, generalDef: genDefVal, generalTrait: info[4]
+          };
+        }
+      }
+
+      function checkAndRefillCards(sideCards) {
+        if (sideCards.adv === 0 && sideCards.def === 0 && sideCards.fln === 0 && sideCards.fir === 0) {
+          sideCards.adv = 2;
+          sideCards.def = 2;
+          sideCards.fln = 2;
+          sideCards.fir = 2;
+          return true;
+        }
+        return false;
+      }
+
+      function startNewRound() {
+        // 4종 모두 0인지 확인 후 리필
+        if (checkAndRefillCards(state.player.cards)) {
+          addLog('🔄 카드 재정비! 아군 각 명령 2장으로 리필되었습니다.');
+        }
+        if (checkAndRefillCards(state.enemy.cards)) {
+          addLog('🔄 적 카드 재정비! 적 각 명령 2장으로 리필되었습니다.');
+        }
+
+        // 적 AI 명령 결정 (수량이 0인 종류는 절대 내지 않음)
+        state.aiNextCmd = determineAiCommand();
+
+        // 기척(단서) 생성
+        generateCluesForRound();
+
+        updateUI();
+      }
+
+      function determineAiCommand() {
+        let available = [];
+        ['adv', 'def', 'fln', 'fir'].forEach(c => {
+          if (state.enemy.cards[c] > 0) available.push(c);
+        });
+        if (available.length === 0) {
+          state.enemy.cards = { adv: 2, def: 2, fln: 2, fir: 2 };
+          available = ['adv', 'def', 'fln', 'fir'];
+        }
+
+        let choices = [...available];
+        if (state.lastPlayerCmd && Math.random() < state.enemy.readSkill) {
+          const counters = { 'adv': 'fir', 'def': 'adv', 'fln': 'def', 'fir': 'fln' };
+          let c = counters[state.lastPlayerCmd];
+          if (c && state.enemy.cards[c] > 0) {
+            choices.push(c, c);
+          }
+        }
+        return choices[Math.floor(Math.random() * choices.length)];
+      }
+
+      function generateCluesForRound() {
+        let acc = Math.min(0.85, 0.55 + (state.wave - 1) * 0.04);
+        let numClues = state.wave >= 5 ? 2 : 1;
+        state.currentClues = [];
+
+        let trueCmd = state.aiNextCmd;
+
+        // 배제형 단서 체크: 적이 특정 카드를 0장 보유 중이면 100% 진짜 배제 단서 추가 가능
+        let zeroCards = ['adv', 'def', 'fln', 'fir'].filter(c => state.enemy.cards[c] === 0);
+        if (zeroCards.length > 0 && Math.random() < 0.6) {
+          let zeroCard = zeroCards[Math.floor(Math.random() * zeroCards.length)];
+          let exclusionTexts = {
+            'adv': '적 진격 물자가 바닥났다 → 진격은 나오지 않는다',
+            'def': '적 방어태세가 무너졌다 → 버티기는 나오지 않는다',
+            'fln': '적 기병대가 고립되었다 → 측면은 나오지 않는다',
+            'fir': '적 화공 물자가 바닥났다 → 화계는 나오지 않는다'
+          };
+          state.currentClues.push({
+            cmd: zeroCard,
+            text: exclusionTexts[zeroCard],
+            isReal: true,
+            isExclusion: true,
+            scouted: true // 공개 정보이므로 기본 정찰된 상태
+          });
+          return;
+        }
+
+        if (numClues === 1) {
+          let isReal = Math.random() < acc;
+          let hintedCmd = isReal ? trueCmd : getRandomOtherCmd(trueCmd);
+          state.currentClues.push({
+            cmd: hintedCmd,
+            text: clueTexts[hintedCmd],
+            isReal: isReal,
+            scouted: false
+          });
+        } else {
+          let realIdx = Math.random() < 0.5 ? 0 : 1;
+          for (let i = 0; i < 2; i++) {
+            let isReal = (i === realIdx);
+            let hintedCmd = isReal ? trueCmd : getRandomOtherCmd(trueCmd);
+            if (isReal && Math.random() > acc) {
+              isReal = false;
+              hintedCmd = getRandomOtherCmd(trueCmd);
+            }
+            state.currentClues.push({
+              cmd: hintedCmd,
+              text: clueTexts[hintedCmd],
+              isReal: isReal,
+              scouted: false
+            });
+          }
+        }
+      }
+
+      function getRandomOtherCmd(exclude) {
+        const cmds = ['adv', 'def', 'fln', 'fir'].filter(c => c !== exclude);
+        return cmds[Math.floor(Math.random() * cmds.length)];
+      }
+
+      function useScout() {
+        if (state.scoutTokens <= 0) {
+          addLog('⚠️ 정찰 토큰이 부족합니다!');
+          return;
+        }
+        state.scoutTokens--;
+        state.currentClues.forEach(c => {
+          c.scouted = true;
+          if (!c.isExclusion) {
+            c.isReal = (c.cmd === state.aiNextCmd);
+          }
+        });
+        updateUI();
+        addLog('🔍 간첩 정찰 완료! 첩보의 진위가 파악되었습니다.');
+      }
+
+      function updateUI() {
+        document.getElementById('ui-wave').innerText = `${state.wave}웨이브`;
+        document.getElementById('ui-gold').innerText = state.gold;
+        document.getElementById('ui-scout-tokens').innerText = state.scoutTokens;
+        document.getElementById('ui-combo').innerText = state.combo;
+
+        // 상대 카드 현황 및 내 카드 현황 표시
+        let pCards = state.player.cards;
+        let eCards = state.enemy.cards;
+
+        document.getElementById('ui-player-momentum').innerHTML = `
+          <div style="font-size:0.72rem; font-weight:700; margin-bottom:2px;">⚔️ 내 카드 현황</div>
+          <div style="display:flex; gap:6px; font-size:0.75rem;">
+            <span>⚔️진:${pCards.adv}</span> <span>🛡️버:${pCards.def}</span> <span>🐎측:${pCards.fln}</span> <span>🔥화:${pCards.fir}</span>
+          </div>
+        `;
+        document.getElementById('ui-enemy-momentum').innerHTML = `
+          <div style="font-size:0.72rem; font-weight:700; margin-bottom:2px;">🛡️ 적 카드 현황</div>
+          <div style="display:flex; gap:6px; font-size:0.75rem;">
+            <span>⚔️:${eCards.adv}</span> <span>🛡️:${eCards.def}</span> <span>🐎:${eCards.fln}</span> <span>🔥:${eCards.fir}</span>
+          </div>
+        `;
+
+        // 적 군세
+        document.getElementById('enemy-name').innerText = state.enemy.name;
+        document.getElementById('enemy-title').innerText = state.enemy.title;
+        document.getElementById('enemy-hp-text').innerText = `${state.enemy.hp} / ${state.enemy.maxHp}`;
+        let enemyPct = Math.max(0, Math.min(100, (state.enemy.hp / state.enemy.maxHp) * 100));
+        let eBar = document.getElementById('enemy-hp-bar');
+        eBar.style.width = enemyPct + '%';
+        if (enemyPct < 30) eBar.classList.add('low'); else eBar.classList.remove('low');
+
+        document.getElementById('ui-enemy-gen-name').innerText = state.enemy.generalName;
+        document.getElementById('ui-enemy-gen-atk').innerText = state.enemy.generalAtk;
+        document.getElementById('ui-enemy-gen-def').innerText = state.enemy.generalDef;
+        document.getElementById('ui-enemy-gen-trait').innerText = `특성: ${state.enemy.generalTrait}`;
+
+        let activeGenData = ALL_GENERALS.find(g => g.id === state.player.activeGeneralId);
+        let userGenStat = state.generals[state.player.activeGeneralId] || { atk: activeGenData.atk, def: activeGenData.def };
+        document.getElementById('ui-player-gen-name').innerText = `${activeGenData.name} (Lv.${userGenStat.level || 1})`;
+        document.getElementById('ui-player-gen-atk').innerText = userGenStat.atk;
+        document.getElementById('ui-player-gen-def').innerText = userGenStat.def;
+        document.getElementById('ui-player-gen-trait').innerText = `특성: ${activeGenData.trait.split(':')[0]}`;
+
+        document.getElementById('player-hp-text').innerText = `${state.player.hp} / ${state.player.maxHp}`;
+        let playerPct = Math.max(0, Math.min(100, (state.player.hp / state.player.maxHp) * 100));
+        let pBar = document.getElementById('player-hp-bar');
+        pBar.style.width = playerPct + '%';
+        if (playerPct < 30) pBar.classList.add('low'); else pBar.classList.remove('low');
+
+        // 연계 보너스 표시
+        let indicator = document.getElementById('combo-bonus-indicator');
+        if (state.consecutiveCount >= 2) {
+          let bonusPct = state.consecutiveCount >= 3 ? '+50%' : '+30%';
+          indicator.innerHTML = `<span style="color:var(--success); font-weight:800;">🔥 연계 ${state.consecutiveCount}연속 — 위력 ${bonusPct}</span>`;
+        } else {
+          indicator.innerText = `4종 모두 소진 시 각 2장 리필 | 연속 연계 대기중`;
+        }
+
+        // 단서 UI 렌더링
+        let clueContainer = document.getElementById('clue-items-container');
+        let clueHtml = '';
+        state.currentClues.forEach((c, idx) => {
+          let statusText = '확인되지 않은 첩보';
+          let itemClass = '';
+          if (c.scouted) {
+            if (c.isReal) {
+              statusText = c.isExclusion ? '배제형 단서 (확실 🟢)' : '정찰결과: 진짜 단서 🟢';
+              itemClass = 'verified-real';
+            } else {
+              statusText = '정찰결과: 페이크 🔴';
+              itemClass = 'verified-fake';
+            }
+          }
+          clueHtml += `
+            <div class="clue-item ${itemClass}">
+              <span>"${c.text}"</span>
+              <span style="font-size:0.7rem; font-weight:700; white-space:nowrap; margin-left:6px;">${statusText}</span>
+            </div>
+          `;
+        });
+        clueContainer.innerHTML = clueHtml;
+
+        // 명령 버튼 활성화 여부 (카드 수량 체크 & 소프트락 안전장치)
+        ['adv', 'def', 'fln', 'fir'].forEach(cmd => {
+          let btn = document.getElementById(`btn-${cmd}`);
+          let count = state.player.cards[cmd];
+          let descEl = btn.querySelector('.desc');
+          let costEl = btn.querySelector('.cost');
+          
+          if (costEl) costEl.innerText = `잔여 [${count}]`;
+          if (count <= 0) {
+            btn.disabled = true;
+            if (descEl) descEl.style.opacity = '0.4';
+          } else {
+            btn.disabled = false;
+            if (descEl) descEl.style.opacity = '1';
+          }
+        });
+      }
+
+      function addLog(msg) {
+        let logContainer = document.getElementById('battle-log');
+        let div = document.createElement('div');
+        div.innerHTML = msg;
+        logContainer.appendChild(div);
+        logContainer.scrollTop = logContainer.scrollHeight;
+      }
+
+      function checkWin(p, e) {
+        if (p === e) return 'draw';
+        if (
+          (p === 'adv' && e === 'def') ||
+          (p === 'def' && e === 'fln') ||
+          (p === 'fln' && e === 'fir') ||
+          (p === 'fir' && e === 'adv')
+        ) {
+          return 'player';
+        }
+        if (
+          (p === 'adv' && e === 'fln') ||
+          (p === 'fln' && e === 'adv') ||
+          (p === 'def' && e === 'fir') ||
+          (p === 'fir' && e === 'def')
+        ) {
+          return 'clash';
+        }
+        return 'enemy';
+      }
+
+      function playerChoice(pCmd) {
+        // 소프트락 방지 안전장치: 카드가 모두 0이면 즉시 리필
+        if (state.player.cards.adv === 0 && state.player.cards.def === 0 && state.player.cards.fln === 0 && state.player.cards.fir === 0) {
+          state.player.cards = { adv: 2, def: 2, fln: 2, fir: 2 };
+          addLog('🔄 카드 재정비! 아군 각 명령 2장으로 리필되었습니다.');
+        }
+
+        if (state.player.cards[pCmd] <= 0) {
+          addLog('⚠️ 해당 카드가 소진되었습니다! 다른 명령을 선택하세요.');
+          return;
+        }
+        if (state.player.hp <= 0 || state.enemy.hp <= 0) return;
+
+        // 카드 수량 감소
+        state.player.cards[pCmd]--;
+
+        // 연계 보너스 체크
+        if (state.lastPlayerCmd === pCmd) {
+          state.consecutiveCount++;
+        } else {
+          state.consecutiveCount = 1;
+        }
+        state.lastPlayerCmd = pCmd;
+
+        // 적 카드 소모 (소프트락 방지 체크)
+        if (state.enemy.cards.adv === 0 && state.enemy.cards.def === 0 && state.enemy.cards.fln === 0 && state.enemy.cards.fir === 0) {
+          state.enemy.cards = { adv: 2, def: 2, fln: 2, fir: 2 };
+          addLog('🔄 적 카드 재정비! 적 각 명령 2장으로 리필되었습니다.');
+        }
+
+        let eCmd = state.aiNextCmd;
+        if (state.enemy.cards[eCmd] > 0) {
+          state.enemy.cards[eCmd]--;
+        } else {
+          // 혹시라도 0인 카드를 골랐을 경우 남은 카드 중 고름
+          let avail = ['adv', 'def', 'fln', 'fir'].filter(c => state.enemy.cards[c] > 0);
+          if (avail.length > 0) {
+            eCmd = avail[0];
+            state.enemy.cards[eCmd]--;
+          }
+        }
+
+        let tacticResult = checkWin(pCmd, eCmd);
+        let roundWinner = '';
+        let roundTitle = '';
+        let roundDesc = '';
+        let eDmg = 0;
+        let pDmg = 0;
+
+        let activeGenData = ALL_GENERALS.find(g => g.id === state.player.activeGeneralId);
+        let pGenStat = state.generals[state.player.activeGeneralId] || { atk: activeGenData.atk };
+        let pAtkVal = pGenStat.atk + Math.floor(state.player.atk * 0.3);
+        let eAtkVal = state.enemy.generalAtk + Math.floor(state.enemy.atk * 0.3);
+
+        const matchupNames = {
+          'adv': '진격 > 버티기',
+          'def': '버티기 > 측면',
+          'fln': '측면 > 화계',
+          'fir': '화계 > 진격'
+        };
+
+        let consecutiveMultiplier = 1.0;
+        if (state.consecutiveCount === 2) consecutiveMultiplier = 1.3;
+        else if (state.consecutiveCount >= 3) consecutiveMultiplier = 1.5;
+
+        if (tacticResult === 'player') {
+          roundWinner = 'player';
+          state.combo++;
+          
+          let baseDmg = pAtkVal * 1.2 * consecutiveMultiplier;
+          if (pCmd === 'fir' && state.items.fireScroll > 0) baseDmg *= 1.35;
+          eDmg = Math.round(baseDmg * (1 + state.combo * 0.1) - (state.enemy.generalDef * 0.4));
+          eDmg = Math.max(16, eDmg);
+          state.enemy.hp -= eDmg;
+
+          let mText = matchupNames[pCmd] || '상성 승리';
+          let 연계Msg = state.consecutiveCount >= 2 ? ` (연계 ${state.consecutiveCount}연속 위력증폭!)` : '';
+          roundTitle = `⚔️ 나: ${cmdNames[pCmd]} / 적: ${cmdNames[eCmd]} → 승 (적 -${eDmg})`;
+          roundDesc = `[상성 우위] 나의 ${cmdNames[pCmd]} vs 적의 ${cmdNames[eCmd]} (${mText})${연계Msg}<br>장수 <strong style="color:var(--success)">${activeGenData.name}</strong>의 공세로 적에게 <strong style="color:var(--danger)">-${eDmg}</strong> 피해!`;
+          addLog(`[라운드 승리] 나: ${cmdNames[pCmd]} / 적: ${cmdNames[eCmd]} → 승 (적 -${eDmg})`);
+
+        } else if (tacticResult === 'enemy') {
+          roundWinner = 'enemy';
+          state.combo = 0;
+          state.consecutiveCount = 0;
+
+          let baseDmg = eAtkVal * 1.2;
+          pDmg = Math.round(baseDmg - (pGenStat.def * 0.4));
+          pDmg = Math.max(12, pDmg);
+
+          let emText = matchupNames[eCmd] || '상성 승리';
+
+          if (state.items.shield > 0) {
+            state.items.shield--;
+            pDmg = 0;
+            roundTitle = "🛡️ 철갑 방패 방어!";
+            roundDesc = `적의 ${cmdNames[eCmd]} 공세를 방패로 완벽히 방어했습니다!`;
+            addLog(`[철갑 방어] 적의 공세를 방패로 막아냈습니다.`);
+          } else {
+            state.player.hp -= pDmg;
+            roundTitle = `💥 나: ${cmdNames[pCmd]} / 적: ${cmdNames[eCmd]} → 패 (아군 -${pDmg})`;
+            roundDesc = `[전술 열패] 나의 ${cmdNames[pCmd]} vs 적의 ${cmdNames[eCmd]} (${emText})<br>적 장수 <strong style="color:var(--danger)">${state.enemy.generalName}</strong>의 반격으로 아군 피해 <strong style="color:var(--danger)">-${pDmg}</strong>`;
+            addLog(`[라운드 패배] 나: ${cmdNames[pCmd]} / 적: ${cmdNames[eCmd]} → 패 (아군 -${pDmg})`);
+          }
+
+  } else if (tacticResult === 'clash') {
+    roundWinner = 'clash';
+    state.combo = 0;
+    state.consecutiveCount = 0;
+
+    pDmg = Math.max(8, Math.round(eAtkVal * 0.5 - pGenStat.def * 0.2));
+    eDmg = Math.max(8, Math.round(pAtkVal * 0.5 - state.enemy.generalDef * 0.2));
+
+    if (state.items.shield > 0) {
+      state.items.shield--;
+      pDmg = 0;
+    }
+    state.player.hp -= pDmg;
+    state.enemy.hp -= eDmg;
+
+    roundTitle = `🤝 교착 — 나: ${cmdNames[pCmd]} / 적: ${cmdNames[eCmd]}`;
+    roundDesc = `[교착] ${cmdNames[pCmd]}과(와) ${cmdNames[eCmd]}은(는) 서로 물리지 않습니다.<br>맞부딪힌 충격으로 양측 소모 — 적 <strong style="color:var(--danger)">-${eDmg}</strong> / 아군 <strong style="color:var(--danger)">-${pDmg}</strong>`;
+    addLog(`[교착] 나: ${cmdNames[pCmd]} / 적: ${cmdNames[eCmd]} → 양측 소모 (적 -${eDmg}, 아군 -${pDmg})`);
+
+        } else {
+          state.combo = 0;
+          addLog(`[무승부 발생] 양측 모두 ${cmdNames[pCmd]} 선택! 장수 공격력 대결 개시.`);
+
+          if (pAtkVal > eAtkVal) {
+            roundWinner = 'player';
+            eDmg = Math.round((pAtkVal - eAtkVal) * 1.5 * consecutiveMultiplier + 15);
+            state.enemy.hp -= eDmg;
+
+            roundTitle = "⚔️ 장수 공격력 대결 승리!";
+            roundDesc = `무승부 명령 (${cmdNames[pCmd]})<br><strong>장수 공격력 대결 — ${activeGenData.name} ${pAtkVal} vs ${state.enemy.generalName} ${eAtkVal} → 승!</strong><br>적에게 <strong style="color:var(--danger)">-${eDmg}</strong> 타격!`;
+            addLog(`[장수 대결 승리] ${activeGenData.name}(${pAtkVal}) > ${state.enemy.generalName}(${eAtkVal}) (적 -${eDmg})`);
+
+          } else if (pAtkVal < eAtkVal) {
+            roundWinner = 'enemy';
+            state.consecutiveCount = 0;
+            pDmg = Math.round((eAtkVal - pAtkVal) * 1.5 + 15);
+
+            if (state.items.shield > 0) {
+              state.items.shield--;
+              pDmg = 0;
+              roundTitle = "🛡️ 방패 방어!";
+              roundDesc = `장수 대결 패배이나 철갑 방패로 피해를 무효화했습니다!`;
+              addLog(`[방어 성공] 장수 대결 열세를 방패로 막아냄.`);
+            } else {
+              state.player.hp -= pDmg;
+              roundTitle = "⚔️ 장수 공격력 대결 패배...";
+              roundDesc = `무승부 명령 (${cmdNames[pCmd]})<br><strong>장수 공격력 대결 — ${activeGenData.name} ${pAtkVal} vs ${state.enemy.generalName} ${eAtkVal} → 패</strong><br>아군 피해 <strong style="color:var(--danger)">-${pDmg}</strong>`;
+              addLog(`[장수 대결 패배] ${activeGenData.name}(${pAtkVal}) < ${state.enemy.generalName}(${eAtkVal}) (아군 -${pDmg})`);
+            }
+
+          } else {
+            roundWinner = 'draw';
+            eDmg = 10;
+            pDmg = 10;
+            state.enemy.hp -= eDmg;
+            state.player.hp -= pDmg;
+
+            roundTitle = "🤝 완벽한 무승부";
+            roundDesc = `명령도 같고 장수 공격력도 동일 (${pAtkVal} vs ${eAtkVal})!<br>치열한 공방으로 양측 모두 소모 (적 -10, 아군 -10)`;
+            addLog(`[진짜 무승부] 공격력 완벽히 일치 (${pAtkVal})`);
+          }
+        }
+
+        updateUI();
+        roundDesc += `<br><span style="font-size:0.78rem; color:var(--text-dim);">${cmdIcons[pCmd]} ${cmdNames[pCmd]} vs ${cmdIcons[eCmd]} ${cmdNames[eCmd]}</span>`;
+        showRoundPopup(roundTitle, roundDesc, pCmd, eCmd);
+
+        setTimeout(() => {
+          if (state.enemy.hp <= 0) {
+            triggerVictory();
+          } else if (state.player.hp <= 0) {
+            triggerGameOver();
+          } else {
+            startNewRound();
+          }
+        }, 900);
+      }
+
+      function showRoundPopup(title, desc, pCmd, eCmd) {
+        let overlay = document.getElementById('overlay-round');
+        document.getElementById('round-winner-title').innerHTML = title;
+        document.getElementById('round-detail-desc').innerHTML = desc;
+
+        document.getElementById('round-p-icon').innerText = cmdIcons[pCmd] || '⚔️';
+        document.getElementById('round-p-label').innerText = cmdNames[pCmd] || pCmd;
+        document.getElementById('round-e-icon').innerText = cmdIcons[eCmd] || '🔥';
+        document.getElementById('round-e-label').innerText = cmdNames[eCmd] || eCmd;
+
+        openModal('overlay-round');
+        setTimeout(() => {
+          closeModal('overlay-round');
+        }, 1200);
+      }
+
+      function triggerVictory() {
+        let goldReward = 60 + state.wave * 30;
+        state.gold += goldReward;
+        state.score += state.wave * 350 + goldReward;
+        state.scoutTokens = Math.min(5, state.scoutTokens + 1); // 웨이브 클리어마다 정찰 토큰 1 회복 (최대 5)
+
+        document.getElementById('shop-wave-title').innerText = `${state.wave}웨이브 돌파! (+정찰 토큰 1 회복)`;
+        document.getElementById('shop-gold').innerText = state.gold;
+        
+        buildShopUI();
+        buildGeneralShopUI();
+        showScreen('screen-shop');
+        saveHighScore();
+      }
+
+      function switchShopTab(tabName) {
+        document.querySelectorAll('.shop-tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.shop-panel').forEach(panel => panel.classList.remove('active'));
+        
+        if (tabName === 'stat') {
+          document.querySelectorAll('.shop-tab-btn')[0].classList.add('active');
+          document.getElementById('panel-stat').classList.add('active');
+        } else {
+          document.querySelectorAll('.shop-tab-btn')[1].classList.add('active');
+          document.getElementById('panel-general').classList.add('active');
+        }
+      }
+
+      function buildShopUI() {
+        let statList = document.getElementById('stat-upgrades-list');
+        let atkCost = 45 + state.upgrades.atkLevel * 30;
+        let defCost = 40 + state.upgrades.defLevel * 25;
+        let hpCost = 50 + state.upgrades.hpLevel * 35;
+
+        statList.innerHTML = `
+          <div class="upgrade-row">
+            <div><strong>부대 공격력 증강</strong><br><span style="font-size:0.7rem; color:var(--text-muted);">현재 부대 기본 보정: ${state.player.atk} (Lv.${state.upgrades.atkLevel})</span></div>
+            <button class="btn" style="width:auto; padding:8px 12px; font-size:0.8rem;" onclick="buyUpgrade('atk', ${atkCost})">${atkCost}G</button>
+          </div>
+          <div class="upgrade-row">
+            <div><strong>부대 방어력 증강</strong><br><span style="font-size:0.7rem; color:var(--text-muted);">현재 부대 기본 보정: ${state.player.def} (Lv.${state.upgrades.defLevel})</span></div>
+            <button class="btn" style="width:auto; padding:8px 12px; font-size:0.8rem;" onclick="buyUpgrade('def', ${defCost})">${defCost}G</button>
+          </div>
+          <div class="upgrade-row">
+            <div><strong>최대 병력(HP) 증원</strong><br><span style="font-size:0.7rem; color:var(--text-muted);">현재 최대 병력: ${state.player.maxHp} (Lv.${state.upgrades.hpLevel})</span></div>
+            <button class="btn" style="width:auto; padding:8px 12px; font-size:0.8rem;" onclick="buyUpgrade('hp', ${hpCost})">${hpCost}G</button>
+          </div>
+        `;
+
+        let itemList = document.getElementById('items-shop-list');
+        itemList.innerHTML = `
+          <div class="item-card">
+            <div><strong>📿 군량미 회복 (병력 +60 회복)</strong><br><span style="font-size:0.7rem; color:var(--text-muted);">보유: ${state.items.healKit}개</span></div>
+            <button class="btn secondary" style="width:auto; padding:8px 12px; font-size:0.8rem;" onclick="buyItem('heal', 45)">45G</button>
+          </div>
+          <div class="item-card">
+            <div><strong>🛡️ 철갑 방패 (적 공격 1회 무효)</strong><br><span style="font-size:0.7rem; color:var(--text-muted);">보유: ${state.items.shield}개</span></div>
+            <button class="btn secondary" style="width:auto; padding:8px 12px; font-size:0.8rem;" onclick="buyItem('shield', 70)">70G</button>
+          </div>
+          <div class="item-card">
+            <div><strong>🔥 화계 비전서 (화계 전술 위력 +35%)</strong><br><span style="font-size:0.7rem; color:var(--text-muted);">보유: ${state.items.fireScroll}개</span></div>
+            <button class="btn secondary" style="width:auto; padding:8px 12px; font-size:0.8rem;" onclick="buyItem('fire', 85)">85G</button>
+          </div>
+        `;
+      }
+
+      function buildGeneralShopUI() {
+        let container = document.getElementById('generals-shop-list');
+        let html = '';
+
+        ALL_GENERALS.forEach(g => {
+          let isUnlocked = state.unlockedGenerals.includes(g.id);
+          let isActive = (state.player.activeGeneralId === g.id);
+          let genStat = state.generals[g.id] || { level: 1, atk: g.atk, def: g.def };
+          let upgradeCost = 50 * genStat.level;
+
+          html += `
+            <div class="general-shop-card ${isUnlocked ? 'owned' : ''}">
+              <div style="flex:1;">
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <strong style="font-size:0.9rem;">${g.name}</strong>
+                  <span style="font-size:0.65rem; color:var(--accent);">(${g.type})</span>
+                  ${isActive ? '<span style="font-size:0.6rem; background:var(--success); color:white; padding:1px 5px; border-radius:4px; font-weight:700;">출전중</span>' : ''}
+                </div>
+                <div style="font-size:0.72rem; color:var(--text-dim); margin-top:2px;">
+                  ⚔️ 공: <strong>${genStat.atk}</strong> | 🛡️ 방: <strong>${genStat.def}</strong> (Lv.${genStat.level})<br>
+                  <span style="color:var(--success); font-size:0.68rem;">${g.trait}</span>
+                </div>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-end;">
+                ${isUnlocked ? `
+                  ${!isActive ? `<button class="btn secondary" style="width:auto; padding:5px 10px; font-size:0.7rem;" onclick="setActiveGeneral('${g.id}')">출전</button>` : ''}
+                  <button class="btn" style="width:auto; padding:5px 10px; font-size:0.7rem;" onclick="upgradeGeneral('${g.id}', ${upgradeCost})">강화 (${upgradeCost}G)</button>
+                ` : `
+                  <button class="btn" style="width:auto; padding:6px 12px; font-size:0.75rem;" onclick="recruitGeneral('${g.id}', ${g.cost})">영입 (${g.cost}G)</button>
+                `}
+              </div>
+            </div>
+          `;
+        });
+        container.innerHTML = html;
+      }
+
+      function setActiveGeneral(genId) {
+        state.player.activeGeneralId = genId;
+        let genObj = ALL_GENERALS.find(g => g.id === genId);
+        addLog(`출전 장수가 [${genObj.name}]으로 교체되었습니다.`);
+        buildGeneralShopUI();
+      }
+
+      function upgradeGeneral(genId, cost) {
+        if (state.gold < cost) {
+          addLog('⚠️ 골드가 부족합니다!');
+          return;
+        }
+        state.gold -= cost;
+        if (!state.generals[genId]) {
+          let base = ALL_GENERALS.find(g => g.id === genId);
+          state.generals[genId] = { level: 1, atk: base.atk, def: base.def };
+        }
+        state.generals[genId].level++;
+        state.generals[genId].atk += 6;
+        state.generals[genId].def += 3;
+
+        document.getElementById('shop-gold').innerText = state.gold;
+        buildGeneralShopUI();
+        let genObj = ALL_GENERALS.find(g => g.id === genId);
+        addLog(`${genObj.name} 강화 완료! (Lv.${state.generals[genId].level})`);
+      }
+
+      function recruitGeneral(genId, cost) {
+        if (state.gold < cost) {
+          addLog('⚠️ 골드가 부족합니다!');
+          return;
+        }
+        state.gold -= cost;
+        state.unlockedGenerals.push(genId);
+        let base = ALL_GENERALS.find(g => g.id === genId);
+        state.generals[genId] = { level: 1, atk: base.atk, def: base.def };
+
+        document.getElementById('shop-gold').innerText = state.gold;
+        buildGeneralShopUI();
+        addLog(`명장 [${base.name}]을(를) 휘하에 영입했습니다!`);
+      }
+
+      function buyUpgrade(type, cost) {
+        if (state.gold < cost) {
+          addLog('⚠️ 골드가 부족합니다!');
+          return;
+        }
+        state.gold -= cost;
+        if (type === 'atk') {
+          state.upgrades.atkLevel++;
+          state.player.atk += 6;
+        } else if (type === 'def') {
+          state.upgrades.defLevel++;
+          state.player.def += 4;
+        } else if (type === 'hp') {
+          state.upgrades.hpLevel++;
+          state.player.maxHp += 45;
+          state.player.hp = Math.min(state.player.maxHp, state.player.hp + 45);
+        }
+        buildShopUI();
+        document.getElementById('shop-gold').innerText = state.gold;
+      }
+
+      function buyItem(type, cost) {
+        if (state.gold < cost) {
+          addLog('⚠️ 골드가 부족합니다!');
+          return;
+        }
+        state.gold -= cost;
+        if (type === 'heal') {
+          state.items.healKit++;
+          state.player.hp = Math.min(state.player.maxHp, state.player.hp + 60);
+        } else if (type === 'shield') {
+          state.items.shield++;
+        } else if (type === 'fire') {
+          state.items.fireScroll++;
+        }
+        buildShopUI();
+        document.getElementById('shop-gold').innerText = state.gold;
+      }
+
+      function nextWaveStart() {
+        state.wave++;
+        setupEnemyForWave();
+        state.player.cards = { adv: 2, def: 2, fln: 2, fir: 2 };
+        state.player.hp = Math.min(state.player.maxHp, state.player.hp + Math.round(state.player.maxHp * 0.3));
+        startNewRound();
+        addLog('🔄 새 웨이브! 아군 카드가 각 2장으로 재정비되었습니다.');
+        showScreen('screen-battle');
+        addLog(`제 ${state.wave}웨이브 전투 개시! 적 군세 '${state.enemy.name}' 출현!`);
+      }
+
+      function triggerGameOver() {
+        saveHighScore();
+        document.getElementById('go-wave').innerText = state.wave;
+        document.getElementById('go-score').innerText = state.score;
+        document.getElementById('gameover-desc').innerText = `제${state.wave}웨이브에서 군세가 무너졌습니다. 다시 장수를 정비하여 도전하세요!`;
+        openModal('overlay-gameover');
+      }
+
+      function returnToTitle() {
+        closeModal('overlay-gameover');
+        loadHighScore();
+        showScreen('screen-title');
+      }
+
+      window.onload = function() {
+        loadHighScore();
+      };
+    </script>
+  </body>
+</html>
