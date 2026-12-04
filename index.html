@@ -383,11 +383,12 @@
     #screen-battle .generals-compare { grid-column: 1 / -1; }
     #screen-battle .momentum-status-row { grid-column: 1 / -1; }
     #screen-battle .clue-panel { grid-column: 1 / -1; }
-    #enemy-card { grid-column: 1; grid-row: 4; }
-    #player-card { grid-column: 2; grid-row: 4; margin-top: 0; }
-    #screen-battle .battle-arena { grid-template-rows: auto auto auto 1fr; }
+    #enemy-card { grid-column: 1; grid-row: 4; align-self: start; }
+    #player-card { grid-column: 2; grid-row: 4; margin-top: 0; align-self: start; }
+    #screen-battle .battle-arena { grid-template-rows: auto auto auto auto auto; }
+    #perk-row { grid-column: 1 / -1; }
     #matchup-bar-bottom { grid-column: 1 / -1; }
-    #battle-log { grid-column: 1 / -1; }
+    #battle-log { grid-column: 1 / -1; min-height: 60px; max-height: 150px; }
     .command-grid { grid-template-columns: repeat(4, 1fr) !important; }
     .cmd-btn { min-height: 56px; }
   }
