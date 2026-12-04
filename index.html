@@ -230,6 +230,16 @@
         margin-bottom: 2px;
       }
       .hp-bar-container { background: rgba(255,255,255,0.1); height: 5px; border-radius: 3px; overflow: hidden; margin-top: 3px; }
+
+      /* 적·아군 체력 나란히 비교 */
+      #enemy-card { border-color: rgba(230,57,70,0.45); }
+      #player-card { margin-top: -2px; border-color: rgba(42,157,143,0.45); }
+      #enemy-card .hp-bar-container,
+      #player-card .hp-bar-container { height: 8px; margin-top: 4px; }
+      #enemy-card .hp-bar { background: linear-gradient(90deg,#e63946,#ff6b6b); }
+      #player-card .hp-bar { background: linear-gradient(90deg,#2a9d8f,#4ecdc4); }
+      #enemy-hp-text, #player-hp-text { font-weight: 700; font-variant-numeric: tabular-nums; }
+      #enemy-card h3, #player-card h3 { font-size: 0.8rem !important; }
       .hp-bar {
         height: 100%;
         background: var(--success);
@@ -312,6 +322,7 @@
     line-height: 1.35;
     flex: 1 1 auto;
     min-height: 2.6em;
+    max-height: 42vh;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -346,6 +357,11 @@
     #screen-battle .generals-compare { grid-column: 1 / -1; }
     #screen-battle .momentum-status-row { grid-column: 1 / -1; }
     #screen-battle .clue-panel { grid-column: 1 / -1; }
+    #enemy-card { grid-column: 1; grid-row: 4; }
+    #player-card { grid-column: 2; grid-row: 4; margin-top: 0; }
+    #screen-battle .battle-arena { grid-template-rows: auto auto auto 1fr; }
+    #matchup-bar-bottom { grid-column: 1 / -1; }
+    #battle-log { grid-column: 1 / -1; }
     .command-grid { grid-template-columns: repeat(4, 1fr) !important; }
     .cmd-btn { min-height: 56px; }
   }
@@ -563,13 +579,8 @@
             </div>
           </div>
 
-          <!-- 전투 로그 -->
-          <div class="battle-log" id="battle-log">
-            <div>전투가 시작되었습니다. 적의 남은 카드를 읽고 수를 정하세요!</div>
-          </div>
-
           <!-- 내 군세 및 조작 -->
-          <div class="combatant-card">
+          <div class="combatant-card" id="player-card">
             <div class="combatant-header">
               <div>
                 <h3 style="font-size:0.9rem;">아군 본진</h3>
@@ -582,14 +593,19 @@
             <div class="hp-bar-container">
               <div class="hp-bar" id="player-hp-bar"></div>
             </div>
-
-            <!-- 상성 흐름 표시 바 -->
-            <div class="matchup-flow-bar" style="margin-top:4px; cursor:pointer;" onclick="openModal('overlay-matchup')">
-              <span style="font-weight:700; color:var(--accent);">상성</span>
-              <span class="mf-chain">⚔️<b>›</b>🛡️<b>›</b>🐎<b>›</b>🔥<b>›</b>⚔️</span>
-              <span class="mf-hint">눌러서 보기</span>
-            </div>
           </div>
+
+          <div class="matchup-flow-bar" id="matchup-bar-bottom" style="cursor:pointer; flex-shrink:0;" onclick="openModal('overlay-matchup')">
+            <span style="font-weight:700; color:var(--accent);">상성</span>
+            <span class="mf-chain">⚔️<b>›</b>🛡️<b>›</b>🐎<b>›</b>🔥<b>›</b>⚔️</span>
+            <span class="mf-hint">눌러서 보기</span>
+          </div>
+
+          <!-- 전투 로그 -->
+          <div class="battle-log" id="battle-log">
+            <div>전투가 시작되었습니다. 적의 남은 카드를 읽고 수를 정하세요!</div>
+          </div>
+
         </div>
 
         <!-- 하단 고정 명령 영역 -->
