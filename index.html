@@ -961,6 +961,7 @@
         state.items = { healKit: 1, shield: 0, fireScroll: 0 };
         state.upgrades = { atkLevel: 0, defLevel: 0, hpLevel: 0 };
         state.perks = {};
+        state.pendingGold = 0;
 
         setupEnemyForWave();
         startNewRound();
@@ -1259,7 +1260,7 @@
         { id: 'shieldUp',icon: '🛡️', name: '철갑 보급',   desc: '철갑 방패 1개 지급',             max: 3 },
         { id: 'cardUp',  icon: '🃏', name: '예비 병력',   desc: '리필 시 각 명령 +1장 추가',      max: 2 },
         { id: 'critUp',  icon: '💥', name: '일기토 단련', desc: '장수 대결 피해 +30%',            max: 3 },
-        { id: 'goldUp',  icon: '💰', name: '병참 확충',   desc: '매 웨이브 골드 +40',             max: 4 },
+        { id: 'goldUp',  icon: '💰', name: '병참 확충',   desc: '웨이브 보상 골드 +40',             max: 4 },
         { id: 'healUp',  icon: '🌿', name: '야전 의술',   desc: '웨이브 시작 회복량 +15%',        max: 3 }
       ];
 
@@ -1304,12 +1305,20 @@
         }
 
         addLog(`✨ 강화 획득: ${p.icon} ${p.name} (${perkLevel(id)}/${p.max})`);
+
+        // 웨이브 보상 골드 지급 (이번에 고른 병참 확충도 포함)
+        let goldReward = (state.pendingGold || 0) + perkLevel('goldUp') * 40;
+        state.pendingGold = 0;
+        state.gold += goldReward;
+        state.score += state.wave * 350 + goldReward;
+        addLog(`💰 웨이브 보상 +${goldReward}G`);
+
         closeModal('overlay-perk');
         buildPerkRow();
         updateUI();
 
         // 정비 화면으로 이어서
-        document.getElementById('shop-wave-title').innerText = `${state.wave}웨이브 돌파! (+정찰 토큰 1 회복)`;
+        document.getElementById('shop-wave-title').innerText = `${state.wave}웨이브 돌파! (+${goldReward}G, 정찰 토큰 1 회복)`;
         document.getElementById('shop-gold').innerText = state.gold;
         buildShopUI();
         buildGeneralShopUI();
@@ -1554,11 +1563,9 @@
       }
 
       function triggerVictory() {
-        let goldReward = 60 + state.wave * 30 + perkLevel('goldUp') * 40;
-        state.gold += goldReward;
-        state.score += state.wave * 350 + goldReward;
+        // 골드는 강화 선택 후에 지급한다 (이번 웨이브에 고른 '병참 확충'도 즉시 반영되도록)
+        state.pendingGold = 60 + state.wave * 30;
         state.scoutTokens = Math.min(8, state.scoutTokens + 1); // 웨이브 클리어마다 정찰 토큰 1 회복
-
         offerPerks();
       }
 
