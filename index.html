@@ -231,6 +231,15 @@
       }
       .hp-bar-container { background: rgba(255,255,255,0.1); height: 5px; border-radius: 3px; overflow: hidden; margin-top: 3px; }
 
+      /* 보유 아이템 칩 */
+      .item-chip-row { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+      .item-chip-row:empty { display: none; }
+      .item-chip {
+        font-size: 0.62rem; font-weight: 700; padding: 1px 6px; border-radius: 10px;
+        background: rgba(78,205,196,0.12); border: 1px solid rgba(78,205,196,0.45);
+        color: #4ecdc4; white-space: nowrap;
+      }
+
       /* 획득 강화(특성) 표시 */
       .perk-row { display: flex; flex-wrap: wrap; gap: 3px; flex-shrink: 0; }
       .perk-row:empty { display: none; }
@@ -623,6 +632,7 @@
             <div class="hp-bar-container">
               <div class="hp-bar" id="player-hp-bar"></div>
             </div>
+            <div class="item-chip-row" id="item-chip-row"></div>
           </div>
 
           <div class="matchup-flow-bar" id="matchup-bar-bottom" style="cursor:pointer; flex-shrink:0;" onclick="openModal('overlay-matchup')">
@@ -667,7 +677,7 @@
       <!-- 3. 정비 화면 -->
       <div id="screen-shop" class="screen">
         <div class="top-bar">
-          <div class="stat-badge">🎉 <span id="shop-wave-title">1웨이브 돌파!</span> (+정찰 토큰 1 회복)</div>
+          <div class="stat-badge">🎉 <span id="shop-wave-title">1웨이브 돌파!</span></div>
           <div class="stat-badge">💰 <span id="shop-gold">150</span>G</div>
         </div>
 
@@ -1197,6 +1207,7 @@
         }
 
         buildPerkRow();
+        buildItemChips();
 
         // 단서 UI 렌더링
         let clueContainer = document.getElementById('clue-items-container');
@@ -1324,6 +1335,31 @@
         buildGeneralShopUI();
         showScreen('screen-shop');
         saveHighScore();
+      }
+
+      function buildItemChips() {
+        let row = document.getElementById('item-chip-row');
+        if (!row) return;
+        let html = '';
+        if (state.items.shield > 0) html += `<span class="item-chip">🛡️ 방패 ${state.items.shield}</span>`;
+        if (state.items.fireScroll > 0) html += `<span class="item-chip">🔥 화계서 ${state.items.fireScroll}</span>`;
+        if (state.items.healKit > 0) {
+          html += `<span class="item-chip" style="cursor:pointer;" onclick="useHealKit()">📿 군량 ${state.items.healKit} · 눌러서 사용</span>`;
+        }
+        row.innerHTML = html;
+      }
+
+      function useHealKit() {
+        if (!state.items.healKit || state.items.healKit <= 0) return;
+        if (state.player.hp >= state.player.maxHp) {
+          addLog('⚠️ 병력이 이미 가득 찼습니다.');
+          return;
+        }
+        state.items.healKit--;
+        let before = state.player.hp;
+        state.player.hp = Math.min(state.player.maxHp, state.player.hp + 60);
+        addLog(`📿 군량미 사용! 병력 ${before} → ${state.player.hp}`);
+        updateUI();
       }
 
       function buildPerkRow() {
@@ -1503,7 +1539,7 @@
           } else if (pAtkVal < eAtkVal) {
             roundWinner = 'enemy';
             state.consecutiveCount = 0;
-            pDmg = Math.round((eAtkVal - pAtkVal) * 1.5 + 15);
+            pDmg = Math.round(((eAtkVal - pAtkVal) * 1.5 + 15) * (1 + perkLevel('critUp') * 0.30));
 
             if (state.items.shield > 0) {
               state.items.shield--;
@@ -1606,7 +1642,7 @@
         let itemList = document.getElementById('items-shop-list');
         itemList.innerHTML = `
           <div class="item-card">
-            <div><strong>📿 군량미 회복 (병력 +60 회복)</strong><br><span style="font-size:0.7rem; color:var(--text-muted);">보유: ${state.items.healKit}개</span></div>
+            <div><strong>📿 군량미 (전투 중 눌러서 병력 +60)</strong><br><span style="font-size:0.7rem; color:var(--text-muted);">보유: ${state.items.healKit}개</span></div>
             <button class="btn secondary" style="width:auto; padding:8px 12px; font-size:0.8rem;" onclick="buyItem('heal', 45)">45G</button>
           </div>
           <div class="item-card">
@@ -1727,8 +1763,8 @@
         }
         state.gold -= cost;
         if (type === 'heal') {
+          // 군량미는 비축해 두고 전투 중에 쓴다
           state.items.healKit++;
-          state.player.hp = Math.min(state.player.maxHp, state.player.hp + 60);
         } else if (type === 'shield') {
           state.items.shield++;
         } else if (type === 'fire') {
@@ -1745,7 +1781,7 @@
         state.player.cards = { adv: waveCards, def: waveCards, fln: waveCards, fir: waveCards };
         state.player.hp = Math.min(state.player.maxHp, state.player.hp + Math.round(state.player.maxHp * (0.3 + perkLevel('healUp') * 0.15)));
         startNewRound();
-        addLog('🔄 새 웨이브! 아군 카드가 각 2장으로 재정비되었습니다.');
+        addLog(`🔄 새 웨이브! 아군 카드가 각 ${waveCards}장으로 재정비되었습니다.`);
         showScreen('screen-battle');
         addLog(`제 ${state.wave}웨이브 전투 개시! 적 군세 '${state.enemy.name}' 출현!`);
       }
