@@ -60,6 +60,7 @@ function renderTitleGenerals() {
     let isSelected = g.id === selectedStarterId;
     html += `
       <div class="title-gen-card ${isSelected ? 'selected' : ''}" onclick="selectStarterOnTitle('${g.id}')">
+        <div class="tgc-chibi">${chibiSVG(g, 44)}</div>
         <div style="font-size: 0.9rem; font-weight: 800;">${g.name}</div>
         <div style="font-size: 0.65rem; color: var(--accent);">${g.type}</div>
         <div style="font-size: 0.72rem; color: var(--text-dim); margin-top: 2px;">⚔️ ${g.atk} | 🛡️ ${g.def}</div>
@@ -373,6 +374,7 @@ function updateUI() {
   if (enemyPct < 30) eBar.classList.add('low'); else eBar.classList.remove('low');
 
   document.getElementById('ui-enemy-gen-name').innerText = state.enemy.generalName;
+  setMiniChibi('ui-enemy-chibi', arcadeChibiId(state.enemy.generalName), '#7f1d1d');
   document.getElementById('ui-enemy-gen-atk').innerText = state.enemy.generalAtk;
   document.getElementById('ui-enemy-gen-def').innerText = state.enemy.generalDef;
   document.getElementById('ui-enemy-gen-trait').innerText = `특성: ${state.enemy.generalTrait}`;
@@ -380,6 +382,7 @@ function updateUI() {
   let activeGenData = ALL_GENERALS.find(g => g.id === state.player.activeGeneralId);
   let userGenStat = state.generals[state.player.activeGeneralId] || { atk: activeGenData.atk, def: activeGenData.def };
   document.getElementById('ui-player-gen-name').innerText = `${activeGenData.name} (Lv.${userGenStat.level || 1})`;
+  setMiniChibi('ui-player-chibi', activeGenData.id, null);
   document.getElementById('ui-player-gen-atk').innerText = userGenStat.atk;
   document.getElementById('ui-player-gen-def').innerText = userGenStat.def;
   document.getElementById('ui-player-gen-trait').innerText = `특성: ${activeGenData.trait.split(':')[0]}`;
@@ -447,6 +450,19 @@ function updateUI() {
       if (descEl) descEl.style.opacity = '1';
     }
   });
+}
+
+// 전투 화면 장수 카드 구석의 미니 캐릭터 (바뀔 때만 다시 그린다)
+function arcadeChibiId(name) {
+  if (typeof CPG !== 'undefined') for (const id in CPG) if (CPG[id].name === name) return id;
+  return name || 'enemy';
+}
+function setMiniChibi(elId, id, color) {
+  const el = document.getElementById(elId);
+  if (!el || el.dataset.id === id) return;
+  el.dataset.id = id;
+  const g = (typeof CPG !== 'undefined' && CPG[id]) || ALL_GENERALS.find(x => x.id === id) || { id, name: id };
+  el.innerHTML = chibiSVG(Object.assign({}, g, color ? { color } : {}), 40);
 }
 
 function addLog(msg) {

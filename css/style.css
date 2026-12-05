@@ -629,3 +629,113 @@
   width: max-content; max-width: 88%; text-align: center;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ===== 미니 장수 캐릭터 ===== */
+.chibi { display: block; flex-shrink: 0; }
+
+/* ===== 천하통일: 세력 선택 ===== */
+#screen-cp-lobby.active { overflow-y: auto; gap: 6px; }
+#screen-cp-lobby .game-logo, #screen-cp-lobby .game-subtitle { text-align: center; }
+.cp-fac-list { display: flex; flex-direction: column; gap: 7px; padding-bottom: 12px; }
+.cp-fac-card {
+  display: flex; align-items: center; gap: 10px; text-align: left; width: 100%;
+  background: var(--card-bg); border: 1px solid var(--card-border); border-left: 5px solid;
+  border-radius: 12px; padding: 6px 10px; color: var(--text); cursor: pointer; font-family: var(--font);
+}
+.cp-fac-card:active { transform: scale(0.98); }
+.cp-fac-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cp-fac-name { font-size: 1rem; font-weight: 900; }
+.cp-fac-desc { font-size: 0.72rem; color: var(--text-dim); word-break: keep-all; }
+.cp-fac-meta { font-size: 0.66rem; color: var(--text-muted); }
+.cp-diff { font-size: 0.6rem; color: #fff; padding: 1px 6px; border-radius: 8px; margin-left: 4px; vertical-align: 2px; }
+
+/* ===== 천하통일: 지도 ===== */
+#screen-cp-map.active { padding: 0 0 8px 0; gap: 0; }
+.cp-top { gap: 3px; }
+.cp-top .stat-badge { padding: 2px 5px; }
+.cp-home-btn { background: none; border: none; color: var(--text-dim); font-size: 1.3rem; font-weight: 900; cursor: pointer; padding: 0 4px; }
+.cp-map-wrap {
+  flex: 1 1 auto; min-height: 220px; position: relative;
+  background: radial-gradient(ellipse at 60% 40%, #1b2a22 0%, #121a17 60%, #0d1210 100%);
+  border-bottom: 1px solid var(--card-border);
+}
+#cp-map-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cp-road { stroke: rgba(214, 196, 150, 0.28); stroke-width: 1.6; stroke-dasharray: 3 2; }
+.cp-road.hl { stroke: rgba(244, 162, 97, 0.85); stroke-width: 2.2; stroke-dasharray: none; }
+.cp-city { cursor: pointer; }
+.cp-sel-ring { fill: rgba(244, 162, 97, 0.18); stroke: var(--accent); stroke-width: 1.8; }
+.cp-city-label { font-size: 9px; fill: #d6d3d1; text-anchor: middle; font-weight: 700; paint-order: stroke; stroke: #000; stroke-width: 2.4px; pointer-events: none; }
+.cp-city-label.mine { fill: #fff; font-size: 9.5px; }
+.cp-panel { flex: 0 1 auto; max-height: 46%; overflow-y: auto; padding: 8px 10px 4px; display: flex; flex-direction: column; gap: 5px; }
+.cp-endturn { margin: 4px 10px 0; width: auto; min-height: 42px; flex-shrink: 0; }
+.cp-hint { text-align: center; font-size: 0.78rem; color: var(--text-muted); padding: 10px; }
+.cp-city-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cp-city-title { font-size: 1.05rem; font-weight: 900; }
+.cp-owner { font-size: 0.66rem; font-weight: 800; color: #fff; padding: 1px 7px; border-radius: 8px; text-shadow: 0 1px 1px rgba(0,0,0,0.5); }
+.cp-neigh { font-size: 0.64rem; color: var(--text-muted); flex-basis: 100%; }
+.cp-neigh span { cursor: pointer; font-weight: 700; margin-right: 3px; }
+.cp-city-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; font-size: 0.62rem; color: var(--text-dim); }
+.cp-city-stats span { background: rgba(255,255,255,0.04); border-radius: 6px; padding: 3px 2px; text-align: center; }
+.cp-city-stats b { display: block; color: var(--text); font-size: 0.78rem; }
+.cp-cmd-title, .cp-sub { font-size: 0.72rem; font-weight: 800; color: var(--accent); margin-top: 2px; }
+.cp-cmd-title span { color: var(--text-muted); font-weight: 600; }
+.cp-cmd-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.cp-cmd {
+  background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 8px; color: var(--text);
+  font-size: 0.72rem; font-weight: 800; padding: 5px 2px; cursor: pointer; display: flex; flex-direction: column; align-items: center; font-family: var(--font);
+}
+.cp-cmd small { font-size: 0.58rem; color: var(--accent); font-weight: 700; }
+.cp-cmd.atk { border-color: rgba(230,57,70,0.6); background: rgba(230,57,70,0.12); }
+.cp-cmd:disabled { opacity: 0.35; cursor: not-allowed; }
+.cp-cmd:active:not(:disabled) { transform: scale(0.95); }
+.cp-gen-row { display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.03); border-radius: 8px; padding: 1px 6px; }
+.cp-gen-row.dim { opacity: 0.5; }
+.cp-gen-name { font-size: 0.82rem; font-weight: 800; flex: 1; min-width: 0; }
+.cp-gen-stats { font-size: 0.64rem; color: var(--text-dim); white-space: nowrap; }
+.cp-gen-stats b { color: var(--text); }
+.cp-tag { font-size: 0.56rem; padding: 0 4px; border-radius: 4px; margin-left: 2px; vertical-align: 1px; font-weight: 800; }
+.cp-tag.ruler { background: #facc15; color: #000; }
+.cp-tag.pris { background: var(--danger); color: #fff; }
+.cp-tag.free { background: #57534e; color: #fff; }
+.cp-tag.done { background: rgba(255,255,255,0.12); color: var(--text-muted); }
+.cp-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
+
+/* ===== 천하통일: 팝업 ===== */
+.cp-pick-box, .cp-report-box { max-width: 380px; max-height: 84vh; display: flex; flex-direction: column; text-align: left; }
+.cp-pick-title { font-size: 1.05rem; font-weight: 900; text-align: center; }
+.cp-pick-sub { font-size: 0.7rem; color: var(--text-muted); text-align: center; margin: 2px 0 8px; }
+.cp-pick-list { overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+.cp-pick-item {
+  display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: rgba(255,255,255,0.04);
+  border: 1px solid var(--card-border); border-radius: 10px; padding: 4px 8px; color: var(--text); cursor: pointer; font-family: var(--font); min-height: 44px;
+}
+.cp-pick-item:active { transform: scale(0.98); border-color: var(--accent); }
+.cp-pi-main { flex: 1; font-size: 0.86rem; font-weight: 800; }
+.cp-pi-main small { font-size: 0.64rem; color: var(--text-muted); }
+.cp-pi-side { font-size: 0.68rem; color: var(--text-dim); text-align: right; }
+.cp-report-body { overflow-y: auto; display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
+.cp-report-line { font-size: 0.8rem; line-height: 1.45; background: rgba(255,255,255,0.04); border-radius: 8px; padding: 5px 8px; word-break: keep-all; }
+
+/* ===== 천하통일: 전투 ===== */
+#screen-cp-battle.active { padding: 8px 10px 0; gap: 5px; overflow: hidden; }
+.cpb-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cpb-side { display: flex; gap: 4px; align-items: center; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 10px; padding: 4px; }
+.cpb-side.me { border-color: rgba(42,157,143,0.5); }
+.cpb-side.foe { border-color: rgba(230,57,70,0.5); flex-direction: row-reverse; text-align: right; }
+.cpb-side.foe .gen-tag { align-self: flex-end; }
+.cpb-info { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: 1px; }
+.cpb-name { font-size: 0.95rem; font-weight: 900; }
+.cpb-stat { font-size: 0.6rem; color: var(--text-dim); }
+.cpb-sold { font-size: 0.82rem; font-weight: 800; }
+.cpb-sold small { color: var(--text-muted); font-weight: 600; }
+.cpb-side .hp-bar-container { height: 7px; }
+.cpb-side.me .hp-bar { background: linear-gradient(90deg,#2a9d8f,#4ecdc4); }
+.cpb-side.foe .hp-bar { background: linear-gradient(90deg,#e63946,#ff6b6b); margin-left: auto; }
+.cpb-cards { display: flex; justify-content: space-between; gap: 6px; font-size: 0.7rem; background: rgba(255,255,255,0.03); border-radius: 6px; padding: 4px 6px; }
+.cpb-cards span { margin-left: 3px; }
+.cpb-log { flex: 1 1 auto; min-height: 3em; overflow-y: auto; }
+.cpb-retreat { margin-top: 6px; min-height: 36px; font-size: 0.8rem; }
+.general-mini-card { position: relative; }
+.gm-chibi { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); opacity: 0.95; pointer-events: none; }
+.tgc-chibi { display: flex; justify-content: center; margin-bottom: 1px; }
+.codex-open { display: flex; gap: 8px; align-items: center; }

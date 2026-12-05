@@ -75,6 +75,7 @@
           <!-- 장수 카드 비교 (적 / 내 장수) -->
           <div class="generals-compare">
             <div class="general-mini-card player-side">
+              <div class="gm-chibi" id="ui-player-chibi"></div>
               <span class="gen-tag p">내 출전 장수</span>
               <div class="gen-name" id="ui-player-gen-name">관우</div>
               <div class="gen-stats">
@@ -84,6 +85,7 @@
               <div class="gen-trait" id="ui-player-gen-trait">특성: 무신</div>
             </div>
             <div class="general-mini-card enemy-side">
+              <div class="gm-chibi" id="ui-enemy-chibi"></div>
               <span class="gen-tag e">적 장수</span>
               <div class="gen-name" id="ui-enemy-gen-name">장보</div>
               <div class="gen-stats">
@@ -230,6 +232,97 @@
         </div>
       </div>
 
+      <!-- 5. 천하통일: 세력 선택 -->
+      <div id="screen-cp-lobby" class="screen">
+        <button class="back-home" onclick="goHome()">‹ 메인으로</button>
+        <div class="game-logo" style="font-size:2rem;">🏯 천하통일</div>
+        <div class="game-subtitle">195년 군웅할거 · 42개 성을 모두 차지하라</div>
+        <button class="btn" id="cp-continue" onclick="cpContinue()" style="margin:8px 0; display:none;">▶ 이어하기</button>
+        <div class="section-title" style="margin-top:4px;">⭐ 세력 선택 (새로 시작)</div>
+        <div class="cp-fac-list" id="cp-faction-list"></div>
+      </div>
+
+      <!-- 6. 천하통일: 지도 -->
+      <div id="screen-cp-map" class="screen">
+        <div class="top-bar cp-top">
+          <button class="cp-home-btn" onclick="cpExitToHome()">‹</button>
+          <div class="stat-badge"><b id="cp-facbadge">세력</b></div>
+          <div class="stat-badge">📅 <span id="cp-date">195년 1월</span></div>
+          <div class="stat-badge">💰 <span id="cp-gold">0</span></div>
+          <div class="stat-badge">🌾 <span id="cp-food">0</span></div>
+          <div class="stat-badge">🏯 <span id="cp-citycount">0</span></div>
+        </div>
+        <div class="cp-map-wrap">
+          <svg id="cp-map-svg" viewBox="0 0 410 460" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+        <div class="cp-panel" id="cp-panel"></div>
+        <button class="btn cp-endturn" onclick="cpEndTurn()">턴 종료 ➔</button>
+      </div>
+
+      <!-- 7. 천하통일: 전투 -->
+      <div id="screen-cp-battle" class="screen">
+        <div class="top-bar">
+          <div class="stat-badge">🚩 <span id="cpb-round">1라운드</span></div>
+          <div class="stat-badge" id="cpb-wall">🧱 성벽</div>
+          <div class="stat-badge">🔥 콤보 <span id="cpb-combo">0</span></div>
+        </div>
+        <div class="cpb-sides" id="cpb-sides"></div>
+        <div class="cpb-cards" id="cpb-cards"></div>
+        <div class="clue-panel">
+          <div class="clue-header">
+            <span>📡 전장 첩보 단서</span>
+            <button class="btn secondary" id="cpb-scout" onclick="cpbScout()" style="width:auto; padding:3px 8px; font-size:0.72rem; min-height:26px;">🔍 정찰</button>
+          </div>
+          <div class="clue-items" id="cpb-clue"></div>
+        </div>
+        <div class="matchup-flow-bar" style="cursor:pointer;" onclick="openModal('overlay-matchup')">
+          <span style="font-weight:700; color:var(--accent);">상성</span>
+          <span class="mf-chain">⚔️<b>›</b>🛡️<b>›</b>🐎<b>›</b>🔥<b>›</b>⚔️</span>
+          <span class="mf-hint">눌러서 보기</span>
+        </div>
+        <div class="battle-log cpb-log" id="cpb-log"></div>
+        <div class="command-section-fixed">
+          <div class="command-grid">
+            <button class="cmd-btn" id="cpb-adv" onclick="cpbChoice('adv')">
+              <span class="cmd-main">⚔️ 진격 <span class="cost">2</span></span>
+              <span class="cmd-rel"><i class="w">승</i>🛡️ <i class="l">패</i>🔥 <i class="c">교</i>🐎</span>
+            </button>
+            <button class="cmd-btn" id="cpb-def" onclick="cpbChoice('def')">
+              <span class="cmd-main">🛡️ 버티기 <span class="cost">2</span></span>
+              <span class="cmd-rel"><i class="w">승</i>🐎 <i class="l">패</i>⚔️ <i class="c">교</i>🔥</span>
+            </button>
+            <button class="cmd-btn" id="cpb-fln" onclick="cpbChoice('fln')">
+              <span class="cmd-main">🐎 측면 <span class="cost">2</span></span>
+              <span class="cmd-rel"><i class="w">승</i>🔥 <i class="l">패</i>🛡️ <i class="c">교</i>⚔️</span>
+            </button>
+            <button class="cmd-btn" id="cpb-fir" onclick="cpbChoice('fir')">
+              <span class="cmd-main">🔥 화계 <span class="cost">2</span></span>
+              <span class="cmd-rel"><i class="w">승</i>⚔️ <i class="l">패</i>🐎 <i class="c">교</i>🛡️</span>
+            </button>
+          </div>
+          <button class="btn secondary cpb-retreat" id="cpb-retreat" onclick="cpbRetreat()">🏳️ 후퇴</button>
+        </div>
+      </div>
+
+      <!-- 천하통일: 고르기 팝업 -->
+      <div id="overlay-cp-pick" class="overlay">
+        <div class="popup-box cp-pick-box">
+          <div class="cp-pick-title" id="cp-pick-title"></div>
+          <div class="cp-pick-sub" id="cp-pick-sub"></div>
+          <div class="cp-pick-list" id="cp-pick-list"></div>
+          <button class="btn secondary" onclick="closeModal('overlay-cp-pick')" style="margin-top:8px;">취소</button>
+        </div>
+      </div>
+
+      <!-- 천하통일: 소식 팝업 -->
+      <div id="overlay-cp-report" class="overlay">
+        <div class="popup-box cp-report-box">
+          <div class="cp-pick-title" id="cp-report-title"></div>
+          <div class="cp-report-body" id="cp-report-body"></div>
+          <button class="btn" onclick="cpReportClose()" style="margin-top:10px;">확인</button>
+        </div>
+      </div>
+
       <!-- 4. 게임 오버 팝업 -->
       <div id="overlay-meta" class="overlay" style="background: rgba(0,0,0,0.8);">
         <div class="popup-box" style="background: rgba(19,21,31,0.99); border:2px solid #e9c46a; padding:14px;">
@@ -341,11 +434,14 @@
       </div>
     </div>
 
-    <!-- 불러오는 순서가 중요: 데이터 → 공용 도구 → 전투 엔진 → 각 모드 → 메인 화면 -->
+    <!-- 불러오는 순서가 중요: 데이터 → 공용 도구 → 전투 엔진 → 캐릭터 그림 → 각 모드 → 메인 화면 -->
     <script src="js/data.js"></script>
     <script src="js/common.js"></script>
     <script src="js/engine.js"></script>
+    <script src="js/chibi.js"></script>
     <script src="js/arcade.js"></script>
+    <script src="js/campaign-data.js"></script>
+    <script src="js/campaign.js"></script>
     <script src="js/home.js"></script>
   </body>
 </html>

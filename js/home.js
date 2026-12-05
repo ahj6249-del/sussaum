@@ -7,7 +7,7 @@
 
 // 모드 목록: ready 를 true 로 바꾸고 open 함수를 연결하면 메인 화면에 열린다
 const MODES = [
-  { id: 'campaign', icon: '🏯', name: '천하통일', desc: '내정으로 나라를 키우고 성을 빼앗아 천하를 통일', ready: false },
+  { id: 'campaign', icon: '🏯', name: '천하통일', desc: '내정으로 나라를 키우고 성을 빼앗아 천하를 통일', ready: true, open: openCampaign },
   { id: 'arcade',   icon: '🎲', name: '아케이드', desc: '웨이브를 넘기며 강해지는 파밍 모드', ready: true, open: openArcade },
   { id: 'pvp',      icon: '🤝', name: '대전',     desc: '친구와 1:1 심리전, 서로 속고 속이는 수싸움', ready: false }
 ];
@@ -65,13 +65,16 @@ function openCodex() {
     if (!open) {
       return `<div class="codex-card locked">
         <div class="codex-head"><strong>❔ ???</strong><span class="codex-type">미해금</span></div>
-        <div class="codex-hint">아케이드 정비 화면에서 ${g.cost}G로 영입하면 영구 해금됩니다</div>
+        <div class="codex-hint">아케이드 정비 화면에서 ${g.cost}G로 영입하거나, 천하통일에서 등용하면 영구 해금됩니다</div>
       </div>`;
     }
-    return `<div class="codex-card">
-      <div class="codex-head"><strong>${g.name}</strong><span class="codex-type">${g.type}</span></div>
-      <div class="codex-stats">⚔️ 공 ${g.atk} · 🛡️ 방 ${g.def}</div>
-      <div class="codex-trait"><b>${g.trait}</b> · ${traitText(g.traitDesc, g.name, '적 장수')}</div>
+    return `<div class="codex-card codex-open">
+      ${chibiSVG(g, 56)}
+      <div style="flex:1; min-width:0;">
+        <div class="codex-head"><strong>${g.name}</strong><span class="codex-type">${g.type}</span></div>
+        <div class="codex-stats">⚔️ 공 ${g.atk} · 🛡️ 방 ${g.def}</div>
+        <div class="codex-trait"><b>${g.trait}</b> · ${traitText(g.traitDesc, g.name, '적 장수')}</div>
+      </div>
     </div>`;
   }).join('');
   document.getElementById('codex-count').innerText =
