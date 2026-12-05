@@ -860,3 +860,8 @@ body, button, input { font-family: var(--font); }
 .cmd-rel .pxi svg { width: 13px; height: 13px; }
 .cmd-main .pxi svg { width: 20px; height: 20px; }
 .round-cmd-icon .pxicon { width: 40px; height: 40px; }
+/* 영토 색칠 */
+.cp-terr { pointer-events: none; }
+@keyframes terrflash { 0% { fill-opacity: 0.95; } 30% { fill-opacity: 0.2; } 50% { fill-opacity: 0.8; } 100% { fill-opacity: 0; } }
+.cp-terr-flash { fill: #fff; fill-opacity: 0; animation: terrflash 1.4s steps(7) 1; pointer-events: none; }
+.cp-map-wrap { background-color: #14261b; }

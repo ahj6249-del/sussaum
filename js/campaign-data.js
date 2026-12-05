@@ -2,7 +2,8 @@
 // 천하통일 모드 데이터 (195년 군웅할거 시나리오)
 // ---------------------------------------------------------------------
 // 성 위치·연결 도로, 세력, 장수 능력치만 모아 둔 곳.
-// 지도 좌표는 가로 400 × 세로 460 판 기준 (위가 북쪽).
+// 지도 좌표는 가로 410 × 세로 460 판 기준 (위가 북쪽). 성 51개는 이 시대 실제 지명이고,
+// 길은 실제 지리(산길·강·관문)를 기준으로 이었다.
 // =====================================================================
 
 // 세력: 색, 군주, 시작 금·식량
@@ -64,13 +65,22 @@ const CP_CITIES_RAW = [
   ['guiyang',   '계양', 252, 392, null,      1500, 150, 300, 250],
   ['jianning',  '건녕',  78, 372, null,      2500, 150, 300, 300],
   ['nanhai',    '남해', 292, 432, null,      2000, 300, 250, 300],
-  ['jiaozhi',   '교지', 180, 438, null,      2500, 250, 300, 350]
+  ['jiaozhi',   '교지', 180, 438, null,      2500, 250, 300, 350],
+  ['xiangping', '양평', 398,  18, null,      3000, 250, 300, 350],
+  ['shangdang', '상당', 230,  88, null,      2000, 200, 300, 400],
+  ['xiping',    '서평',  16, 118, null,      2000, 150, 250, 300],
+  ['wudu',      '무도',  60, 192, null,      2000, 150, 250, 450],
+  ['xinye',     '신야', 214, 226, null,      2000, 250, 300, 250],
+  ['yongan',    '영안', 136, 296, null,      2000, 200, 300, 500],
+  ['jianan',    '건안', 352, 395, null,      2000, 200, 250, 300],
+  ['yunnan',    '운남',  45, 412, null,      2500, 150, 300, 300],
+  ['yongchang', '영창',  12, 380, null,      2000, 150, 250, 300]
 ];
 
 // 성끼리 이어진 길 (양방향)
 const CP_ROADS = [
-  ['ji','beiping'], ['ji','nanpi'], ['ji','jinyang'],
-  ['jinyang','ye'], ['jinyang','henei'],
+  ['ji','beiping'], ['ji','nanpi'], ['ji','jinyang'], ['beiping','xiangping'],
+  ['jinyang','shangdang'], ['shangdang','ye'], ['shangdang','henei'],
   ['ye','nanpi'], ['ye','henei'], ['ye','pingyuan'], ['ye','puyang'],
   ['nanpi','pingyuan'], ['pingyuan','beihai'], ['pingyuan','puyang'],
   ['beihai','xiapi'], ['beihai','xiaopei'],
@@ -78,30 +88,30 @@ const CP_ROADS = [
   ['luoyang','changan'], ['luoyang','chenliu'], ['luoyang','wan'], ['luoyang','xuchang'],
   ['chenliu','puyang'], ['chenliu','xuchang'], ['chenliu','qiao'],
   ['puyang','xiaopei'],
-  ['xuchang','wan'], ['xuchang','runan'], ['xuchang','qiao'],
+  ['xuchang','wan'], ['xuchang','runan'], ['xuchang','qiao'], ['runan','xinye'],
   ['qiao','xiaopei'], ['qiao','shouchun'], ['qiao','runan'],
   ['xiaopei','xiapi'],
   ['xiapi','shouchun'], ['xiapi','jianye'],
   ['runan','shouchun'], ['runan','jiangxia'],
   ['changan','anding'], ['changan','tianshui'], ['changan','hanzhong'], ['changan','wan'],
-  ['anding','wuwei'], ['anding','tianshui'], ['wuwei','tianshui'],
-  ['tianshui','hanzhong'],
+  ['anding','wuwei'], ['anding','tianshui'], ['wuwei','tianshui'], ['wuwei','xiping'], ['xiping','tianshui'],
+  ['tianshui','wudu'], ['wudu','hanzhong'], ['wudu','zitong'],
   ['hanzhong','zitong'], ['hanzhong','shangyong'],
   ['shangyong','xiangyang'],
-  ['wan','xiangyang'],
+  ['wan','xinye'], ['xinye','xiangyang'],
   ['xiangyang','jiangling'], ['xiangyang','jiangxia'],
   ['jiangxia','jiangling'], ['jiangxia','lujiang'], ['jiangxia','chaisang'],
   ['shouchun','lujiang'], ['shouchun','jianye'],
   ['lujiang','jianye'], ['lujiang','chaisang'],
-  ['jiangling','jiangzhou'], ['jiangling','wuling'],
-  ['jianye','wu'], ['wu','kuaiji'], ['kuaiji','nanhai'],
+  ['jiangling','yongan'], ['yongan','jiangzhou'], ['jiangling','wuling'],
+  ['jianye','wu'], ['wu','kuaiji'], ['kuaiji','jianan'], ['jianan','nanhai'],
   ['chaisang','changsha'],
   ['zitong','chengdu'], ['chengdu','jiangzhou'], ['chengdu','jianning'],
   ['jiangzhou','jianning'],
   ['wuling','changsha'], ['wuling','lingling'],
   ['changsha','lingling'], ['changsha','guiyang'],
   ['lingling','guiyang'], ['lingling','jiaozhi'],
-  ['guiyang','nanhai'], ['nanhai','jiaozhi'], ['jianning','jiaozhi']
+  ['guiyang','nanhai'], ['nanhai','jiaozhi'], ['jianning','jiaozhi'], ['jianning','yunnan'], ['yunnan','yongchang'], ['yongchang','jianning']
 ];
 
 // 장수: [id, 이름, 세력(null=재야), 있는 성, 무력, 통솔(방어), 지력]
@@ -204,7 +214,7 @@ const CP_GENERALS_RAW = [
   ['xuhuang',   '서황',   null, 'luoyang',   40, 20, 70],
   ['kongrong',  '공융',   null, 'beihai',    12, 12, 80],
   ['shishe',    '사섭',   null, 'jiaozhi',   18, 16, 70],
-  ['menghuo',   '맹획',   null, 'jianning',  40, 14, 30],
+  ['menghuo',   '맹획',   null, 'yunnan',    40, 14, 30],
   ['wanglang',  '왕랑',   null, 'kuaiji',    14, 13, 70],
   ['zhaofan',   '조범',   null, 'guiyang',   24, 14, 45],
   ['xingdaorong','형도영', null, 'lingling', 34, 13, 25],

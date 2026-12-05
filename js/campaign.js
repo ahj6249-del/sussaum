@@ -132,6 +132,8 @@ function cpStrength(city) {
   const atk = (CPG[d.main] || CP_GARRISON).atk + cpSubBonus(d.subs, 'atk');
   return c.soldiers * cpTrainMul(c.train) / cpWallMul(c.wall) + atk * 40;
 }
+// 내 장수가 속한 세력 (군주가 아니어도)
+function cpMyFaction() { return cp.pid && cp.gens[cp.pid] ? cp.gens[cp.pid].faction : cp.player; }
 function cpMonthIndex() { return (cp.year - 195) * 12 + cp.month; }
 
 // =====================================================================
@@ -351,6 +353,67 @@ const CP_CASTLE_DEF = (() => {
   </defs>`;
 })();
 
+// ---------- 영토 색칠 ----------
+// 지도를 5×5 칸으로 나누고, 칸마다 가장 가까운 성의 땅으로 정한다 (멀리 떨어진 칸은 바다·황무지로 비움)
+const CP_TERR = (() => {
+  const cell = 5, W = Math.ceil(CP_MAP_W / cell), H = Math.ceil(CP_MAP_H / cell), maxD = 40;
+  const ids = Object.keys(CP_CITY);
+  const idx = [];
+  for (let y = 0; y < H; y++) {
+    const row = [];
+    for (let x = 0; x < W; x++) {
+      const cx = x * cell + cell / 2, cy = y * cell + cell / 2;
+      let best = -1, bd = maxD * maxD;
+      ids.forEach((id, i) => {
+        const d = (CP_CITY[id].x - cx) ** 2 + (CP_CITY[id].y - cy) ** 2;
+        if (d < bd) { bd = d; best = i; }
+      });
+      row.push(best);
+    }
+    idx.push(row);
+  }
+  return { cell, W, H, ids, idx };
+})();
+let cpFlash = null;   // 방금 내 것이 된 성 (영토가 번쩍인다)
+
+function cpTerritorySVG() {
+  const T = CP_TERR;
+  const own = (x, y) => {
+    if (y < 0 || y >= T.H || x < 0 || x >= T.W) return null;
+    const i = T.idx[y][x];
+    return i < 0 ? null : (cp.cities[T.ids[i]].owner || '_');
+  };
+  let out = '<g class="cp-terr" shape-rendering="crispEdges">';
+  for (let y = 0; y < T.H; y++) {
+    let x = 0;
+    while (x < T.W) {
+      const o = own(x, y);
+      if (!o) { x++; continue; }
+      const edge = (xx) => [own(xx + 1, y), own(xx - 1, y), own(xx, y + 1), own(xx, y - 1)].some(n => n !== o);
+      const style = (xx) => {
+        const e = edge(xx);
+        if (o === '_') return e ? 'fill="#9ca3af" fill-opacity="0.22"' : 'fill="#9ca3af" fill-opacity="0.06"';
+        const col = cpFacColor(o);
+        return e ? `fill="${chibiShade(col, 0.15)}" fill-opacity="0.85"` : `fill="${col}" fill-opacity="${o === cp.player ? 0.42 : 0.3}"`;
+      };
+      const st = style(x);
+      let w = 1;
+      while (x + w < T.W && own(x + w, y) === o && style(x + w) === st) w++;
+      out += `<rect x="${x * T.cell}" y="${y * T.cell}" width="${w * T.cell}" height="${T.cell}" ${st}/>`;
+      x += w;
+    }
+  }
+  // 방금 점령한 땅은 하얗게 번쩍인 뒤 내 색으로
+  if (cpFlash) {
+    const fi = T.ids.indexOf(cpFlash);
+    for (let y = 0; y < T.H; y++) for (let x = 0; x < T.W; x++) {
+      if (T.idx[y][x] === fi) out += `<rect class="cp-terr-flash" x="${x * T.cell}" y="${y * T.cell}" width="${T.cell}" height="${T.cell}"/>`;
+    }
+    cpFlash = null;
+  }
+  return out + '</g>';
+}
+
 function cpRenderMap() {
   const f = cp.factions[cp.player];
   document.getElementById('cp-date').innerText = `${cp.year}년 ${cp.month}월`;
@@ -362,7 +425,7 @@ function cpRenderMap() {
   fb.innerText = CP_FACTIONS[cp.player].name;
   fb.style.color = cpFacColor(cp.player);
 
-  let svg = CP_CASTLE_DEF;
+  let svg = CP_CASTLE_DEF + cpTerritorySVG();
   CP_ROADS.forEach(([a, b]) => {
     const A = CP_CITY[a], B = CP_CITY[b];
     svg += `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" class="cp-road"/>`;
@@ -1155,6 +1218,7 @@ function cpCapture(target, f, gid, subs, soldiers, train) {
     });
   }
   t.owner = f;
+  if (f && f === cpMyFaction()) cpFlash = target;
   t.soldiers = soldiers;
   t.train = train;
   t.wall = Math.round(t.wall * 0.8);
