@@ -1227,7 +1227,18 @@
         let enemyBonus = enemyCardCount(state.wave) - 2;
         if (checkAndRefillCards(state.enemy.cards, enemyBonus)) {
           addLog(`🔄 적 카드 재정비! 적 각 명령 ${2 + enemyBonus}장으로 리필되었습니다.`);
+        } else if (state.enemy.traitId === 'eombaek') {
+          // 엄백호(강동 덕왕): 적 카드가 3종만 0이어도 적이 재정비한다
+          let eZeros = ['adv','def','fln','fir'].filter(c => state.enemy.cards[c] === 0).length;
+          if (eZeros >= 3) {
+            let en = 2 + enemyBonus;
+            state.enemy.cards = { adv: en, def: en, fln: en, fir: en };
+            addLog(`⚓ 강동 덕왕: 적이 병력을 재정비했습니다. (적 각 명령 ${en}장)`);
+          }
         }
+
+        // 정찰은 라운드마다 한 번만
+        state.scoutedThisRound = false;
 
         // 적 AI 명령 결정 (수량이 0인 종류는 절대 내지 않음)
         state.aiNextCmd = determineAiCommand();
@@ -1244,7 +1255,8 @@
           if (state.enemy.cards[c] > 0) available.push(c);
         });
         if (available.length === 0) {
-          state.enemy.cards = { adv: 2, def: 2, fln: 2, fir: 2 };
+          let fc = enemyCardCount(state.wave);
+          state.enemy.cards = { adv: fc, def: fc, fln: fc, fir: fc };
           available = ['adv', 'def', 'fln', 'fir'];
         }
 
@@ -1327,10 +1339,15 @@
       }
 
       function useScout() {
+        if (state.scoutedThisRound) {
+          addLog('🔍 이번 라운드는 이미 정찰했습니다.');
+          return;
+        }
         if (state.scoutTokens <= 0) {
           addLog('⚠️ 정찰 토큰이 부족합니다!');
           return;
         }
+        state.scoutedThisRound = true;
         state.scoutTokens--;
         state.currentClues.forEach(c => {
           c.scouted = true;
@@ -1447,6 +1464,10 @@
           `;
         });
         clueContainer.innerHTML = clueHtml;
+
+        // 정찰 버튼: 이번 라운드에 이미 정찰했거나 토큰이 없으면 비활성화
+        let scoutBtn = document.getElementById('btn-scout');
+        if (scoutBtn) scoutBtn.disabled = !!state.scoutedThisRound || state.scoutTokens <= 0;
 
         // 명령 버튼 활성화 여부 (카드 수량 체크 & 소프트락 안전장치)
         ['adv', 'def', 'fln', 'fir'].forEach(cmd => {
@@ -1787,6 +1808,7 @@
           return;
         }
         if (state.player.hp <= 0 || state.enemy.hp <= 0) return;
+        if (state.roundLocked) return;
 
         // 카드 수량 감소
         state.player.cards[pCmd]--;
@@ -1852,15 +1874,10 @@
         }
         // 육손(화계 통찰): 내 화계 카드 1장 소모
 
-        // 엄백호(강동 덕왕): 카드 3종만 0이어도 리필
-        if (ET === 'eombaek') {
-          let zeros = ['adv','def','fln','fir'].filter(c => state.player.cards[c] === 0).length;
-          if (zeros >= 3) {
-            let bn2 = Math.max(1, 2 + perkLevel('cardUp'));
-            state.player.cards = { adv: bn2, def: bn2, fln: bn2, fir: bn2 };
-            addLog('⚓ 강동 덕왕: 적이 병력을 재정비했습니다.');
-          }
-        }
+        // 엄백호(강동 덕왕)는 startNewRound 에서 적 카드에 적용한다
+
+        // 마초(금마초): 진격을 연속으로 쓴 횟수 (다른 명령을 쓰면 0으로)
+        state.advStreak = (pCmd === 'adv') ? (state.advStreak || 0) + 1 : 0;
 
         let pAtkVal = pGenStat.atk + Math.floor(state.player.atk * 0.3);
         let eAtkVal = state.enemy.generalAtk + Math.floor(state.enemy.atk * 0.3);
@@ -1900,19 +1917,16 @@
           }
           if (GT.comboOnHurt && state.hurtLastRound) {
             baseDmg *= (1 + GT.comboOnHurt);
-            roundTitleNote = ` [백은사기 +${Math.round(GT.comboOnHurt*100)}%]`;
+            roundTitleNote += ` [백은사기 +${Math.round(GT.comboOnHurt*100)}%]`;
           }
           if (GT.lowHpAtk && (state.player.hp / state.player.maxHp) <= (GT.lowHpThresh || 0.3)) {
             baseDmg *= (1 + GT.lowHpAtk);
             roundTitleNote += ` [고조수 +${Math.round(GT.lowHpAtk*100)}%]`;
           }
-          if (GT.advStreak3x && pCmd === 'adv') {
-            state.advStreak = (state.advStreak || 0) + 1;
-            if (state.advStreak >= 3) {
-              baseDmg *= GT.advStreak3x;
-              roundTitleNote += ` [금마초 ${GT.advStreak3x}배!]`;
-              state.advStreak = 0;
-            }
+          if (GT.advStreak3x && pCmd === 'adv' && state.advStreak >= 3) {
+            baseDmg *= GT.advStreak3x;
+            roundTitleNote += ` [금마초 ${GT.advStreak3x}배!]`;
+            state.advStreak = 0;
           }
 
           eDmg = Math.round(baseDmg * (1 + state.combo * 0.1) - (state.enemy.generalDef * 0.4));
@@ -1997,10 +2011,7 @@
     // 적 특성: 장수(기습 돌파) — 교착에서 적 피해 절반 경감
     if (ET === 'jangsu') eDmg = Math.max(4, Math.round(eDmg * 0.45));
 
-    if (state.items.shield > 0) {
-      state.items.shield--;
-      pDmg = 0;
-    }
+    // 철갑 방패는 상성 패배·장수 대결 패배에만 쓰고, 교착의 소량 피해에는 아끼어 둔다
     state.player.hp -= pDmg;
     state.enemy.hp -= eDmg;
 
@@ -2016,7 +2027,8 @@
           if (forceEnemyWin) {
             roundWinner = 'enemy';
             state.consecutiveCount = 0;
-            pDmg = Math.round(Math.round((eAtkVal - pAtkVal) * 1.5 * eDmgMul + 15));
+            // 내 공격력이 여포보다 높아도 피해가 마이너스(=회복)가 되지 않도록 최소 15
+            pDmg = Math.max(15, Math.round((eAtkVal - pAtkVal) * 1.5 * eDmgMul + 15));
             if (state.items.shield > 0) {
               state.items.shield--; pDmg = 0;
               roundTitle = "🛡️ 방패 방어!";
@@ -2040,7 +2052,8 @@
           } else if (pAtkVal < eAtkVal) {
             roundWinner = 'enemy';
             state.consecutiveCount = 0;
-            pDmg = Math.round((((eAtkVal - pAtkVal) * 1.5 + 15) * eDmgMul) * (1 + perkLevel('critUp') * 0.30));
+            // '일기토 단련'은 내가 주는 피해만 키운다 (받는 피해에는 적용하지 않음)
+            pDmg = Math.round(((eAtkVal - pAtkVal) * 1.5 + 15) * eDmgMul);
 
             if (state.items.shield > 0) {
               state.items.shield--;
@@ -2080,11 +2093,15 @@
         roundDesc += `<br><span style="font-size:0.78rem; color:var(--text-dim);">${cmdIcons[pCmd]} ${cmdNames[pCmd]} vs ${cmdIcons[eCmd]} ${cmdNames[eCmd]}</span>`;
         showRoundPopup(roundTitle, roundDesc, pCmd, eCmd);
 
+        // 결과 판정 중에는 명령 버튼을 잠가 연타로 라운드가 겹치지 않게 한다
+        state.roundLocked = true;
         setTimeout(() => {
-          if (state.enemy.hp <= 0) {
-            triggerVictory();
-          } else if (state.player.hp <= 0) {
+          state.roundLocked = false;
+          // 내 병력이 먼저 확인된다: 동시에 쓰러지면 패배 (체력 0 으로 다음 웨이브에 넘어가 멈추는 문제 방지)
+          if (state.player.hp <= 0) {
             triggerGameOver();
+          } else if (state.enemy.hp <= 0) {
+            triggerVictory();
           } else {
             startNewRound();
           }
@@ -2314,6 +2331,7 @@
         state.hurtLastRound = false;
         state.advStreak = 0;
         state.enemyHist = [];
+        state.player.hp = Math.max(1, state.player.hp);
         state.player.hp = Math.min(state.player.maxHp, state.player.hp + Math.round(state.player.maxHp * (0.3 + perkLevel('healUp') * 0.15)));
         startNewRound();
         addLog(`🔄 새 웨이브! 아군 카드가 각 ${waveCards}장으로 재정비되었습니다.`);
@@ -2322,8 +2340,9 @@
       }
 
       function triggerGameOver() {
-        saveHighScore();
+        // 전훈(최고 기록 경신 보너스 포함)을 먼저 계산한 뒤에 최고 기록을 저장한다
         let earned = awardMetaPoints(state.wave);
+        saveHighScore();
         document.getElementById('go-wave').innerText = state.wave;
         document.getElementById('go-score').innerText = state.score;
         document.getElementById('go-earned').innerText = earned;
