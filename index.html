@@ -231,6 +231,43 @@
       }
       .hp-bar-container { background: rgba(255,255,255,0.1); height: 5px; border-radius: 3px; overflow: hidden; margin-top: 3px; }
 
+      /* ===== 계정 성장(영구 강화) ===== */
+      .meta-box {
+        background: linear-gradient(135deg, rgba(233,196,106,0.10), rgba(42,157,143,0.08));
+        border: 1px solid rgba(233,196,106,0.4);
+        border-radius: 10px; padding: 8px 10px; text-align: left;
+      }
+      .meta-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
+      .meta-title { font-size:0.78rem; font-weight:800; color: var(--accent); }
+      .meta-points { font-size:0.8rem; font-weight:900; color:#e9c46a; }
+      .meta-grid { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+      .meta-item {
+        background: rgba(0,0,0,0.25); border:1px solid var(--card-border); border-radius:7px;
+        padding:5px 7px; font-size:0.66rem; cursor:pointer; display:flex;
+        justify-content:space-between; align-items:center; gap:4px;
+      }
+      .meta-item:active { transform: scale(0.98); }
+      .meta-item .mi-name { font-weight:700; }
+      .meta-item .mi-lv { color: var(--accent); font-weight:800; }
+      .meta-item.maxed { opacity:0.5; cursor:default; }
+      .meta-hint { font-size:0.6rem; color: var(--text-dim); margin-top:4px; line-height:1.25; }
+
+      /* ===== 계정 성장 상점(사망 후) ===== */
+      #overlay-meta .popup-box { max-width: 400px; width:100%; max-height: 88vh; overflow-y: auto; }
+      .meta-shop-row {
+        display:flex; justify-content:space-between; align-items:center; gap:8px;
+        background: var(--card-bg); border:1px solid var(--card-border);
+        border-radius:8px; padding:8px 10px; margin-bottom:5px; text-align:left;
+      }
+      .meta-shop-row .ms-name { font-size:0.78rem; font-weight:800; }
+      .meta-shop-row .ms-desc { font-size:0.64rem; color: var(--text-dim); line-height:1.25; }
+      .meta-shop-row button {
+        min-width: 62px; padding: 6px 8px; font-size: 0.7rem; font-weight:800;
+        border-radius: 6px; border:1px solid rgba(233,196,106,0.5);
+        background: rgba(233,196,106,0.15); color:#e9c46a; cursor:pointer;
+      }
+      .meta-shop-row button:disabled { opacity:0.35; cursor:default; }
+
       /* 보유 아이템 칩 */
       .item-chip-row { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
       .item-chip-row:empty { display: none; }
@@ -532,8 +569,17 @@
         </div>
 
         <div>
-          <div style="font-size: 0.85rem; font-weight: 700; color: var(--accent); margin-bottom: 4px; text-align: left;">⭐ 출전할 기본 장수 선택</div>
+          <div style="font-size: 0.85rem; font-weight: 700; color: var(--accent); margin-bottom: 4px; text-align: left;">⭐ 출전할 장수 선택</div>
           <div class="title-gen-grid" id="title-gen-grid"></div>
+        </div>
+
+        <div class="meta-box" id="meta-box">
+          <div class="meta-head">
+            <span class="meta-title">🏛️ 계정 성장</span>
+            <span class="meta-points">전훈 <span id="meta-points">0</span></span>
+          </div>
+          <div class="meta-grid" id="meta-grid"></div>
+          <div class="meta-hint" id="meta-hint"></div>
         </div>
 
         <div>
@@ -711,15 +757,29 @@
       </div>
 
       <!-- 4. 게임 오버 팝업 -->
+      <div id="overlay-meta" class="overlay" style="background: rgba(0,0,0,0.8);">
+        <div class="popup-box" style="background: rgba(19,21,31,0.99); border:2px solid #e9c46a; padding:14px;">
+          <div style="text-align:center; font-size:1.05rem; font-weight:900; color:#e9c46a;">🏛️ 계정 성장</div>
+          <div style="text-align:center; font-size:0.72rem; color:var(--text-dim); margin:2px 0 10px;">보유 전훈 <strong id="ms-points" style="color:#e9c46a;">0</strong></div>
+          <div id="ms-list"></div>
+          <button class="btn" onclick="closeMetaShop()" style="margin-top:10px;">닫기</button>
+        </div>
+      </div>
+
       <div id="overlay-gameover" class="overlay">
         <div class="popup-box">
           <h2 style="color: var(--danger); margin-bottom: 10px; font-size: 1.7rem;">패배</h2>
           <p id="gameover-desc" style="margin-bottom: 16px; line-height: 1.4; font-size: 0.9rem;">전장에서 군세가 무너졌습니다...</p>
-          <div style="background: rgba(255,255,255,0.05); border-radius: 12px; padding: 10px; margin-bottom: 16px; font-size: 0.9rem;">
+          <div style="background: rgba(255,255,255,0.05); border-radius: 12px; padding: 10px; margin-bottom: 12px; font-size: 0.9rem;">
             도달 웨이브: <strong id="go-wave" style="color:var(--accent);">1</strong><br>
             최종 점수: <strong id="go-score" style="color:var(--primary);">0</strong> 점
           </div>
-          <button class="btn" onclick="returnToTitle()">타이틀로 돌아가기</button>
+          <div style="background: rgba(233,196,106,0.12); border:1px solid rgba(233,196,106,0.45); border-radius:10px; padding:9px; margin-bottom:14px; font-size:0.82rem;">
+            🏛️ 획득 전훈 <strong id="go-earned" style="color:#e9c46a;">0</strong> · 보유 <strong id="go-total" style="color:#e9c46a;">0</strong><br>
+            <span style="font-size:0.68rem; color:var(--text-dim);">전훈은 죽어도 남습니다. 계정 성장에 쓰세요.</span>
+          </div>
+          <button class="btn" onclick="openMetaShop()" style="margin-bottom:6px;">🏛️ 계정 성장에 투자하기</button>
+          <button class="btn secondary" onclick="returnToTitle()">타이틀로 돌아가기</button>
         </div>
       </div>
 
@@ -867,7 +927,8 @@
       function renderTitleGenerals() {
         let gridEl = document.getElementById('title-gen-grid');
         if (!gridEl) return;
-        let starters = ALL_GENERALS.filter(g => g.cost === 0);
+        let starters = ALL_GENERALS.filter(g => g.cost === 0 || (meta.unlocked || []).includes(g.id));
+        if (starters.length === 0) starters = ALL_GENERALS.filter(g => g.cost === 0);
         let html = '';
         starters.forEach(g => {
           let isSelected = g.id === selectedStarterId;
@@ -901,6 +962,7 @@
             document.getElementById('high-score').innerText = data.score || 0;
           }
         } catch(e) {}
+        renderMetaBox();
         renderTitleGenerals();
       }
 
@@ -948,24 +1010,24 @@
       function selectStartGeneral(genId) {
         state.wave = 1;
         state.score = 0;
-        state.gold = 120;
         state.combo = 0;
-        state.scoutTokens = 3;
-        state.player.maxHp = 100;
-        state.player.hp = 100;
-        state.player.atk = 25;
-        state.player.def = 10;
         state.player.cards = { adv: 2, def: 2, fln: 2, fir: 2 };
         state.player.activeGeneralId = genId;
         state.lastPlayerCmd = null;
         state.consecutiveCount = 0;
-        
+
+        // 계정 성장(영구 강화) 반영
+        applyMetaToState();
+
         state.generals = {};
         state.unlockedGenerals = [];
-        
-        ALL_GENERALS.filter(g => g.cost === 0).forEach(g => {
+
+        // 계정에서 해금한 장수도 함께 출전 가능
+        ALL_GENERALS.filter(g => g.cost === 0 || (meta.unlocked || []).includes(g.id)).forEach(g => {
           state.unlockedGenerals.push(g.id);
-          state.generals[g.id] = { level: 1, atk: g.atk, def: g.def };
+          let genBonusAtk = metaLv('mGen') * 2;
+          let genBonusDef = metaLv('mGen') * 1;
+          state.generals[g.id] = { level: 1, atk: g.atk + genBonusAtk, def: g.def + genBonusDef };
         });
 
         state.items = { healKit: 1, shield: 0, fireScroll: 0 };
@@ -1272,6 +1334,135 @@
           logContainer.removeChild(logContainer.firstChild);
         }
         logContainer.scrollTop = logContainer.scrollHeight;
+      }
+
+      // ===== 계정 성장(영구 강화): 죽어도 남는다 =====
+      const META_KEY = 'sussaum_meta_v1';
+
+      const META_UPGRADES = [
+        { id: 'mHp',   icon: '❤️', name: '기본 병력',   desc: '시작 최대 체력 +15',        max: 10, cost: 3 },
+        { id: 'mAtk',  icon: '⚔️', name: '부대 훈련',   desc: '부대 공격 보정 +3',         max: 10, cost: 3 },
+        { id: 'mDef',  icon: '🛡️', name: '방어 훈련',   desc: '부대 방어 보정 +2',         max: 10, cost: 3 },
+        { id: 'mGold', icon: '💰', name: '병참 기반',   desc: '시작 골드 +25',             max: 8,  cost: 4 },
+        { id: 'mScout',icon: '🔍', name: '척후 조직',   desc: '시작 정찰 토큰 +1',         max: 4,  cost: 5 },
+        { id: 'mGen',  icon: '🐎', name: '장수 훈련',   desc: '출전 장수 공격 +2, 방어 +1', max: 8,  cost: 4 }
+      ];
+
+      function loadMeta() {
+        let base = { points: 0, upgrades: {}, unlocked: [], bestWave: 1, bestScore: 0, runs: 0 };
+        try {
+          const raw = localStorage.getItem(META_KEY);
+          if (raw) {
+            const d = JSON.parse(raw);
+            return Object.assign(base, d);
+          }
+        } catch(e) {}
+        return base;
+      }
+
+      function saveMeta(m) {
+        try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch(e) {}
+      }
+
+      let meta = loadMeta();
+
+      function metaLv(id) { return (meta.upgrades && meta.upgrades[id]) || 0; }
+
+      function metaCost(u) { return u.cost + Math.floor(metaLv(u.id) * u.cost * 0.5); }
+
+      function renderMetaBox() {
+        const pEl = document.getElementById('meta-points');
+        if (!pEl) return;
+        pEl.innerText = meta.points;
+
+        let grid = document.getElementById('meta-grid');
+        let html = '';
+        META_UPGRADES.forEach(u => {
+          let lv = metaLv(u.id);
+          let maxed = lv >= u.max;
+          let cost = metaCost(u);
+          html += `<div class="meta-item ${maxed ? 'maxed' : ''}" ${maxed ? '' : `onclick="buyMeta('${u.id}')"`}>
+            <span class="mi-name">${u.icon} ${u.name}</span>
+            <span class="mi-lv">${lv}/${u.max}${maxed ? '' : ' · ' + cost}</span>
+          </div>`;
+        });
+        grid.innerHTML = html;
+
+        let unlockedExtra = (meta.unlocked || []).filter(id => {
+          let g = ALL_GENERALS.find(x => x.id === id);
+          return g && g.cost > 0;
+        });
+        document.getElementById('meta-hint').innerHTML =
+          `해금한 장수 ${unlockedExtra.length}명 · 최고 ${meta.bestWave}웨이브 · ${meta.runs}판<br>` +
+          `칸을 누르면 전훈을 써서 영구 강화합니다.`;
+      }
+
+      function buyMeta(id) {
+        let u = META_UPGRADES.find(x => x.id === id);
+        if (!u) return;
+        if (metaLv(id) >= u.max) return;
+        let cost = metaCost(u);
+        if (meta.points < cost) {
+          renderMetaBox();
+          return;
+        }
+        meta.points -= cost;
+        meta.upgrades[id] = metaLv(id) + 1;
+        saveMeta(meta);
+        renderMetaBox();
+        if (document.getElementById('overlay-meta').classList.contains('active')) renderMetaShop();
+      }
+
+      function openMetaShop() {
+        renderMetaShop();
+        openModal('overlay-meta');
+      }
+
+      function closeMetaShop() {
+        closeModal('overlay-meta');
+        renderMetaBox();
+      }
+
+      function renderMetaShop() {
+        document.getElementById('ms-points').innerText = meta.points;
+        let list = document.getElementById('ms-list');
+        let html = '';
+        META_UPGRADES.forEach(u => {
+          let lv = metaLv(u.id);
+          let maxed = lv >= u.max;
+          let cost = metaCost(u);
+          let canBuy = !maxed && meta.points >= cost;
+          html += `<div class="meta-shop-row">
+            <div>
+              <div class="ms-name">${u.icon} ${u.name} <span style="color:var(--accent);">${lv}/${u.max}</span></div>
+              <div class="ms-desc">${u.desc}</div>
+            </div>
+            <button ${canBuy ? '' : 'disabled'} onclick="buyMeta('${u.id}')">${maxed ? '완료' : cost + 'P'}</button>
+          </div>`;
+        });
+        list.innerHTML = html;
+      }
+
+      // 계정 성장 보너스를 새 판 시작에 적용
+      function applyMetaToState() {
+        state.player.maxHp = 100 + metaLv('mHp') * 15;
+        state.player.hp = state.player.maxHp;
+        state.player.atk = 25 + metaLv('mAtk') * 3;
+        state.player.def = 10 + metaLv('mDef') * 2;
+        state.gold = 120 + metaLv('mGold') * 25;
+        state.scoutTokens = 3 + metaLv('mScout');
+      }
+
+      // 판이 끝났을 때 전훈 적립
+      function awardMetaPoints(reachedWave) {
+        // 웨이브 비례 + 최고 기록 경신 보너스
+        let earned = Math.max(1, Math.floor(reachedWave * 0.8));
+        if (reachedWave > meta.bestWave) earned += 3;
+        meta.points += earned;
+        meta.runs = (meta.runs || 0) + 1;
+        if (reachedWave > meta.bestWave) meta.bestWave = reachedWave;
+        saveMeta(meta);
+        return earned;
       }
 
       // ===== 웨이브 돌파 보상: 3택 1 강화 =====
@@ -1743,11 +1934,22 @@
         state.gold -= cost;
         state.unlockedGenerals.push(genId);
         let base = ALL_GENERALS.find(g => g.id === genId);
-        state.generals[genId] = { level: 1, atk: base.atk, def: base.def };
+        state.generals[genId] = {
+          level: 1,
+          atk: base.atk + metaLv('mGen') * 2,
+          def: base.def + metaLv('mGen') * 1
+        };
+
+        // 영입한 장수는 계정에도 영구 해금 (죽어도 남는다)
+        meta.unlocked = meta.unlocked || [];
+        if (!meta.unlocked.includes(genId)) {
+          meta.unlocked.push(genId);
+          saveMeta(meta);
+        }
 
         document.getElementById('shop-gold').innerText = state.gold;
         buildGeneralShopUI();
-        addLog(`명장 [${base.name}]을(를) 휘하에 영입했습니다!`);
+        addLog(`명장 [${base.name}]을(를) 휘하에 영입했습니다! (계정에 영구 해금)`);
       }
 
       function buyUpgrade(type, cost) {
@@ -1803,15 +2005,21 @@
 
       function triggerGameOver() {
         saveHighScore();
+        let earned = awardMetaPoints(state.wave);
         document.getElementById('go-wave').innerText = state.wave;
         document.getElementById('go-score').innerText = state.score;
-        document.getElementById('gameover-desc').innerText = `제${state.wave}웨이브에서 군세가 무너졌습니다. 다시 장수를 정비하여 도전하세요!`;
+        document.getElementById('go-earned').innerText = earned;
+        document.getElementById('go-total').innerText = meta.points;
+        document.getElementById('gameover-desc').innerText = `제${state.wave}웨이브에서 군세가 무너졌습니다. 전훈을 쌓아 더 강해지세요!`;
         openModal('overlay-gameover');
       }
 
       function returnToTitle() {
         closeModal('overlay-gameover');
+        closeModal('overlay-meta');
         loadHighScore();
+        renderMetaBox();
+        renderTitleGenerals();
         showScreen('screen-title');
       }
 
