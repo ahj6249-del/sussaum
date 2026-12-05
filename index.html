@@ -214,6 +214,8 @@
       .trait-effect-line.enemy { background: rgba(230,57,70,0.14); color: #ff9aa3; border-left: 3px solid var(--danger); }
       .trait-effect-line:empty { display: none; }
       .trait-effect-line b { color: var(--text); }
+      .trait-effect-line b[style*="4fd1c5"] { color: #4fd1c5 !important; }
+      .trait-effect-line b[style*="ff8b96"] { color: #ff8b96 !important; }
 
       /* 상태 바 영역 */
       .momentum-status-row { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-size: 0.66rem; }
@@ -883,18 +885,18 @@
 
     <script>
       const ALL_GENERALS = [
-        { id: 'zhaoyun', name: '조운', type: '균형형', atk: 32, def: 15, trait: '백은사기', traitDesc: '피격 후 다음 라운드 피해 +28%', cost: 0, unlocked: true },
-        { id: 'guanyu', name: '관우', type: '공격형', atk: 42, def: 12, trait: '무신재림', traitDesc: '승리 피해 +5%, 교착 피해 +40%', cost: 0, unlocked: true },
-        { id: 'zhangfei', name: '장비', type: '공격형', atk: 40, def: 10, trait: '당양교', traitDesc: '승리 피해 +18%, 받는 피해 +15%', cost: 0, unlocked: true },
-        { id: 'lvbu', name: '여포', type: '공격형', atk: 52, def: 8, trait: '천하무적', traitDesc: '카드 각 1장 적음, 받는 피해 +28%', cost: 160, unlocked: false },
-        { id: 'zhugeliang', name: '제갈량', type: '전술형', atk: 28, def: 22, trait: '팔진도', traitDesc: '화계 피해 +75%, 화계 카드 3장', cost: 120, unlocked: false },
-        { id: 'simayi', name: '사마의', type: '전술형', atk: 29, def: 21, trait: '낭고지상', traitDesc: '첫 라운드 확정 상성승, 단서 정확도 +20%', cost: 120, unlocked: false },
-        { id: 'huangzhong', name: '황충', type: '공격형', atk: 38, def: 11, trait: '백발백중', traitDesc: '최소 피해가 기본의 85%', cost: 90, unlocked: false },
-        { id: 'machao', name: '마초', type: '공격형', atk: 39, def: 10, trait: '금마초', traitDesc: '진격 3연속 시 그 라운드 1.8배', cost: 100, unlocked: false },
-        { id: 'xiahoudun', name: '하후돈', type: '방어형', atk: 30, def: 24, trait: '발생백안', traitDesc: '받는 피해 -22%', cost: 90, unlocked: false },
-        { id: 'zhouyu', name: '주유', type: '전술형', atk: 36, def: 14, trait: '적벽화공', traitDesc: '화계 피해 +45%, 화계 승리 시 적 카드 1장 강탈', cost: 110, unlocked: false },
-        { id: 'jiangwei', name: '강유', type: '균형형', atk: 34, def: 17, trait: '기산북벌', traitDesc: '매 라운드 체력 5 회복', cost: 100, unlocked: false },
-        { id: 'dianwei', name: '전위', type: '방어형', atk: 32, def: 25, trait: '고조수', traitDesc: '체력 40% 이하에서 공격 +85%', cost: 95, unlocked: false }
+        { id: 'zhaoyun', name: '조운', type: '균형형', atk: 32, def: 15, trait: '백은사기', traitDesc: '{P}가 피격당하면 다음 라운드에 주는 피해가 28% 커진다', cost: 0, unlocked: true },
+        { id: 'guanyu', name: '관우', type: '공격형', atk: 42, def: 12, trait: '무신재림', traitDesc: '{P}는 승리 피해가 5% 크지만, 교착에서 받는 피해가 40% 크다', cost: 0, unlocked: true },
+        { id: 'zhangfei', name: '장비', type: '공격형', atk: 40, def: 10, trait: '당양교', traitDesc: '{P}는 승리 피해가 18% 크지만, 받는 피해도 15% 크다', cost: 0, unlocked: true },
+        { id: 'lvbu', name: '여포', type: '공격형', atk: 52, def: 8, trait: '천하무적', traitDesc: '{P}는 카드를 각 1장씩 적게 받지만, 받는 피해가 28% 크다', cost: 160, unlocked: false },
+        { id: 'zhugeliang', name: '제갈량', type: '전술형', atk: 28, def: 22, trait: '팔진도', traitDesc: '{P}의 화계 피해가 75% 크고, 화계 카드를 3장 받는다', cost: 120, unlocked: false },
+        { id: 'simayi', name: '사마의', type: '전술형', atk: 29, def: 21, trait: '낭고지상', traitDesc: '{P}는 첫 라운드를 확정으로 이기고, 단서 정확도가 20% 높다', cost: 120, unlocked: false },
+        { id: 'huangzhong', name: '황충', type: '공격형', atk: 38, def: 11, trait: '백발백중', traitDesc: '{P}는 어떤 경우에도 최소 피해가 기본의 85%로 보장된다', cost: 90, unlocked: false },
+        { id: 'machao', name: '마초', type: '공격형', atk: 39, def: 10, trait: '금마초', traitDesc: '{P}가 진격을 3연속 쓰면 그 라운드 피해가 1.8배다', cost: 100, unlocked: false },
+        { id: 'xiahoudun', name: '하후돈', type: '방어형', atk: 30, def: 24, trait: '발생백안', traitDesc: '{P}가 받는 피해가 22% 줄어든다', cost: 90, unlocked: false },
+        { id: 'zhouyu', name: '주유', type: '전술형', atk: 36, def: 14, trait: '적벽화공', traitDesc: '{P}의 화계 피해가 45% 크고, 화계로 이기면 적 카드를 1장 뺏는다', cost: 110, unlocked: false },
+        { id: 'jiangwei', name: '강유', type: '균형형', atk: 34, def: 17, trait: '기산북벌', traitDesc: '{P}는 매 라운드 체력을 5 회복한다', cost: 100, unlocked: false },
+        { id: 'dianwei', name: '전위', type: '방어형', atk: 32, def: 25, trait: '고조수', traitDesc: '{P}는 체력 40% 이하에서 공격이 85% 강해진다', cost: 95, unlocked: false }
       ];
 
       // 장수 특성 파라미터
@@ -912,6 +914,41 @@
         jiangwei:  { regenPerRound: 5 },
         dianwei:   { lowHpAtk: 0.85, lowHpThresh: 0.40 }
       };
+
+      // 특성 설명의 {P}=내 장수, {E}=적 장수를 이름+색으로 치환
+      // 받침 유무로 조사를 고른다 (동탁이 / 여포가)
+      function josa(word, pair) {
+        const last = (word || '').charCodeAt((word || '').length - 1);
+        const hasJong = (last - 0xAC00) % 28 !== 0;
+        const map = {
+          '가이': hasJong ? '이' : '가',
+          '는은': hasJong ? '은' : '는',
+          '를을': hasJong ? '을' : '를',
+          '와과': hasJong ? '과' : '와',
+          '로으': hasJong ? '으로' : '로'
+        };
+        for (const k in map) if (k.includes(pair[0])) return map[k];
+        return pair;
+      }
+      function fillTrait(desc, playerName, enemyName, wrap) {
+        if (!desc) return '';
+        const P = playerName || '내 장수';
+        const E = enemyName || '적 장수';
+        // {P}{조사} / {E}{조사} 먼저 처리
+        let out = desc.replace(/\{([PE])\}([가는를은을이와과])/g, (m, who, j) => {
+          const nm = who === 'P' ? P : E;
+          return wrap(nm, who) + josa(nm, j);
+        });
+        out = out.replace(/\{([PE])\}/g, (m, who) => wrap(who === 'P' ? P : E, who));
+        return out;
+      }
+      function traitText(desc, playerName, enemyName) {
+        return fillTrait(desc, playerName, enemyName,
+          (nm, who) => `<b style="color:${who === 'P' ? '#4fd1c5' : '#ff8b96'}">${nm}</b>`);
+      }
+      function traitTextPlain(desc, playerName, enemyName) {
+        return fillTrait(desc, playerName, enemyName, (nm) => nm);
+      }
 
       const cmdNames = { 'adv': '진격', 'def': '버티기', 'fln': '측면', 'fir': '화계' };
       const cmdIcons = { 'adv': '⚔️', 'def': '🛡️', 'fln': '🐎', 'fir': '🔥' };
@@ -982,7 +1019,7 @@
               <div style="font-size: 0.65rem; color: var(--accent);">${g.type}</div>
               <div style="font-size: 0.72rem; color: var(--text-dim); margin-top: 2px;">⚔️ ${g.atk} | 🛡️ ${g.def}</div>
               <div class="tgc-trait">${g.trait}</div>
-              <div class="tgc-trait-desc">${g.traitDesc}</div>
+              <div class="tgc-trait-desc">${traitTextPlain(g.traitDesc, g.name, '적 장수')}</div>
             </div>
           `;
         });
@@ -1103,23 +1140,23 @@
 
       // 적 군세 특성 (id 로 매칭)
       const ENEMY_TRAITS = {
-        '황건적 본진':   { id:'jabo',    desc:'3라운드마다 진격 확정, 그 진격은 피해 1.45배' },
-        '서량 기병대':   { id:'hwoong',  desc:'1라운드 진격 피해 2배, 이후 피해 -20%' },
-        '이각 군세':     { id:'gwaksa',  desc:'60% 확률로 내 명령을 따라 카운터' },
-        '원술 군단':     { id:'wonsul',  desc:'내 체력 70% 이상이면 적 피해 +25%' },
-        '건업 수군':     { id:'eombaek', desc:'카드가 3종만 0이어도 리필' },
-        '완성 수비대':   { id:'jangsu',  desc:'교착에서 적 피해 55% 경감' },
-        '조위 정예':     { id:'hahuyeon',desc:'30% 확률로 2연타' },
-        '오나라 도독부': { id:'yuksson', desc:'내 화계 카드를 1장 소모시킴' },
-        '사마가문':      { id:'samaui',  desc:'5라운드마다 내 최대 체력 5% 감소' }
+        '황건적 본진':   { id:'jabo',    desc:'{E}의 군세는 3라운드마다 진격을 확정으로 내고, 그 진격의 피해가 1.45배다' },
+        '서량 기병대':   { id:'hwoong',  desc:'{E}의 군세는 1라운드 진격 피해가 2배지만, 그 뒤로는 주는 피해가 20% 줄어든다' },
+        '이각 군세':     { id:'gwaksa',  desc:'{E}의 군세는 60% 확률로 {P}가 쓴 명령을 따라 카운터를 친다' },
+        '원술 군단':     { id:'wonsul',  desc:'{P}의 체력이 70% 이상이면 {E}의 군세가 주는 피해가 25% 커진다' },
+        '건업 수군':     { id:'eombaek', desc:'{E}의 군세는 카드가 3종만 0이어도 재정비한다' },
+        '완성 수비대':   { id:'jangsu',  desc:'교착에서 {E}의 군세가 받는 피해가 55% 줄어든다' },
+        '조위 정예':     { id:'hahuyeon',desc:'{E}의 군세는 30% 확률로 2연타를 친다' },
+        '오나라 도독부': { id:'yuksson', desc:'{E}의 군세는 3라운드마다 {P}의 화계 카드를 1장 없앤다' },
+        '사마가문':      { id:'samaui',  desc:'{E}의 군세는 5라운드마다 {P}의 최대 체력 5%를 깎는다' }
       };
 
       // 보스 특성
       const BOSS_TRAITS = {
-        5:  { id:'dongtak', desc:'내가 이겨도 반격 피해 10%' },
-        10: { id:'ryeopo',  desc:'장수 대결에서 무조건 승리' },
-        15: { id:'jojo',    desc:'내 명령 3개를 기억해 3라운드 뒤 60% 확률 카운터' },
-        20: { id:'ryeopo2', desc:'체력 50% 이하에서 모든 피해 1.22배' }
+        5:  { id:'dongtak', desc:'{P}가 이겨도 {E}가 반격 피해 10%를 입힌다' },
+        10: { id:'ryeopo',  desc:'{E}는 장수 대결(무승부)에서 무조건 이긴다' },
+        15: { id:'jojo',    desc:'{E}는 {P}의 명령 3개를 기억해 3라운드 뒤 60% 확률로 카운터를 친다' },
+        20: { id:'ryeopo2', desc:'{E}의 체력이 50% 이하가 되면 자신이 주는 모든 피해가 1.22배가 된다' }
       };
 
       // 웨이브에 따른 적 카드 장수 (10웨이브부터 3장, 15웨이브부터 4장)
@@ -1353,11 +1390,13 @@
         let pTraitEl = document.getElementById('player-trait-effect');
         let eTraitEl = document.getElementById('enemy-trait-effect');
         let pGenObj = ALL_GENERALS.find(g => g.id === state.player.activeGeneralId);
+        let pName = pGenObj ? pGenObj.name : '내 장수';
+        let eName = state.enemy.generalName || '적 장수';
         if (pGenObj) {
-          pTraitEl.innerHTML = `<b>${pGenObj.trait}</b> · ${pGenObj.traitDesc}`;
+          pTraitEl.innerHTML = `<b>${pGenObj.trait}</b> · ${traitText(pGenObj.traitDesc, pName, eName)}`;
         }
         if (state.enemy.traitDesc) {
-          eTraitEl.innerHTML = `<b>${state.enemy.generalTrait.split(':')[0]}</b> · ${state.enemy.traitDesc}`;
+          eTraitEl.innerHTML = `<b>${state.enemy.generalTrait.split(':')[0]}</b> · ${traitText(state.enemy.traitDesc, pName, eName)}`;
         } else {
           eTraitEl.innerHTML = '';
         }
@@ -2133,7 +2172,7 @@
                   ⚔️ 공: <strong>${genStat.atk}</strong> | 🛡️ 방: <strong>${genStat.def}</strong> (Lv.${genStat.level})
                 </div>
                 <div class="shop-trait-line">
-                  <strong>${g.trait}</strong> · ${g.traitDesc}
+                  <strong>${g.trait}</strong> · ${traitText(g.traitDesc, g.name, '적 장수')}
                 </div>
               </div>
               <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-end; flex-shrink:0;">
