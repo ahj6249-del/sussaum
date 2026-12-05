@@ -292,7 +292,8 @@ function cpShowMe() {
   const grown = cpAllKidsOf(id).filter(x => cp.gens[x]).length;
   const lines = [
     `<div class="cp-me-head">${cpChibi(id, 56)}<div><b class="cp-me-name">${g.name}</b> ${cpRoleLabel()}<br>${st.faction ? cpFacSpan(st.faction) : '<span class="cp-tag free">재야</span>'} · 📍 ${CP_CITY[st.city].name}</div></div>`,
-    `⚔️ 무력 <b>${g.atk}</b>${plus('atk')} · 🛡️ 통솔 <b>${g.def}</b>${plus('def')} · 📜 지력 <b>${g.int}</b>${plus('int')}`,
+    `🗡️ 무력 <b>${g.atk}</b>${plus('atk')} · 🛡️ 통솔 <b>${g.def}</b>${plus('def')} · 📜 지력 <b>${g.int}</b>${plus('int')}`,
+    `⚔️ 부대 전력 <b>${cpPow(id)}</b> <small>(무력+통솔. 일기토는 무력만, 지력은 첩보·계략·내정)</small>`,
     `🎂 ${cpAge(id)}세 · 📣 명성 ${cp.me.fame} · 💰 ${Math.round(cp.me.gold)} · ⚡ ${cp.me.ap}/${CP_AP}`,
   ];
   if (r === 'officer') lines.push(`⭐ 공적 ${cp.me.merit}${next ? ` <small>(${next.name}까지 ${next.merit - cp.me.merit})</small>` : ''}`);
@@ -484,7 +485,7 @@ function cpHero(kind) {
     const amt = Math.min(CP_RANKS[rk].troops, Math.floor(c.soldiers * 0.8 / 100) * 100);
     cpPicker('🗣️ 진언: 출진 건의', `주군이 받아들이면 내가 주장이 되어 병사 ${amt}명을 이끕니다. 행동력 1`, targets.map(t => {
       const tc = cp.cities[t];
-      const ratio = (amt * cpTrainMul(c.train) + CPG[id].atk * 40) / cpStrength(t);
+      const ratio = (amt * cpTrainMul(c.train) + cpPow(id) * 40) / cpStrength(t);
       const ch = cpClamp(0.15 + rk * 0.15 + (ratio - 1) * 0.3 + cpFriend(CP_FACTIONS[st.faction].ruler) / 300, 0.05, 0.95);
       return {
         html: `<span class="cp-pi-main"><span class="cp-dot" style="background:${cpFacColor(tc.owner)}"></span>${CP_CITY[t].name} <small>${cpFacName(tc.owner)}</small></span><span class="cp-pi-side">👥 ${cpFmt(tc.soldiers)} · 🧱 ${Math.round(tc.wall)}<br>받아들일 확률 ${Math.round(ch * 100)}%</span>`,
@@ -494,7 +495,7 @@ function cpHero(kind) {
             cpHeroDone(null, ['🗣️ 진언', [`주군이 ${CP_CITY[t].name} 공격을 받아들이지 않았습니다. "아직 때가 아니다."`]]);
             return;
           }
-          const subs = cpSortBy(cpGensIn(here, st.faction).filter(x => x !== id), 'atk')
+          const subs = cpSortBy(cpGensIn(here, st.faction).filter(x => x !== id), 'pow')
             .sort((a, b) => cpFriend(b) - cpFriend(a)).slice(0, CP_MAX_SUBS);
           cpSave();
           cpReport('🗣️ 진언 채택!', [`주군이 허락했습니다. <b>${CPG[id].name}</b>${josa(CPG[id].name, '가')} 주장이 되어 ${CP_CITY[t].name}${josa(CP_CITY[t].name, '로')} 출진합니다!`,

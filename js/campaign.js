@@ -139,23 +139,29 @@ function cpGensIn(city, f) {
 function cpFreeIn(city) {
   return Object.keys(cp.gens).filter(id => { const g = cp.gens[id]; return g.city === city && (g.prisoner || !g.faction); });
 }
-function cpSortBy(ids, key) { return ids.slice().sort((a, b) => CPG[b][key] - CPG[a][key]); }
+// 부대 전력: 무력 + 통솔 (일기토는 무력만, 지력은 첩보·계략·내정에 쓴다)
+function cpPow(id) {
+  const g = typeof id === 'object' ? id : (CPG[id] || CP_GARRISON);
+  return Math.round(g.atk * 0.55 + g.def * 0.9);
+}
+function cpStat(id, key) { return key === 'pow' ? cpPow(id) : CPG[id][key]; }
+function cpSortBy(ids, key) { return ids.slice().sort((a, b) => cpStat(b, key) - cpStat(a, key)); }
 function cpBest(ids, key) { return cpSortBy(ids, key)[0]; }
 function cpFmt(n) { return n >= 10000 ? (n / 10000).toFixed(1) + '만' : String(Math.round(n)); }
 function cpNews(msg) { cp.news.push(msg); }
 function cpIsKin(id) { const g = cp.gens[id]; return CPG[id].ruler || (g && g.faction && ((CP_KIN[id] && CP_KIN[id] === g.faction) || g.kin === g.faction)); }
 function cpFacSpan(f) { return `<span style="color:${cpFacColor(f)}">${cpFacName(f)}</span>`; }
-// 부장 보정: 무력·통솔의 15%를 주장에게 더한다
-function cpSubBonus(subs, key) { return (subs || []).reduce((s, id) => s + Math.floor(CPG[id][key] * 0.15), 0); }
+// 부장 보정: 전력·통솔의 15%를 주장에게 더한다
+function cpSubBonus(subs, key) { return (subs || []).reduce((s, id) => s + Math.floor(cpStat(id, key) * 0.15), 0); }
 function cpCityDefenders(city) {
   const c = cp.cities[city];
-  const gs = c.owner ? cpSortBy(cpGensIn(city, c.owner), 'atk') : [];
+  const gs = c.owner ? cpSortBy(cpGensIn(city, c.owner), 'pow') : [];
   return { main: gs[0] || 'garrison', subs: gs.slice(1, 1 + CP_MAX_SUBS) };
 }
 function cpStrength(city) {
   const c = cp.cities[city];
   const d = cpCityDefenders(city);
-  const atk = (CPG[d.main] || CP_GARRISON).atk + cpSubBonus(d.subs, 'atk');
+  const atk = cpPow(d.main) + cpSubBonus(d.subs, 'pow');
   return c.soldiers * cpTrainMul(c.train) / cpWallMul(c.wall) + atk * 40;
 }
 // 내 장수가 속한 세력 (군주가 아니어도)
@@ -449,7 +455,7 @@ function cpGenRow(id, opts) {
   return `<div class="cp-gen-row${opts && opts.dim ? ' dim' : ''}">
     <span class="cp-gen-chibi">${cpChibi(id, 34)}</span>
     <span class="cp-gen-name">${g.name}<span class="cp-age">${cpAge(id)}세</span> ${tags.join('')}</span>
-    <span class="cp-gen-stats">무 <b>${g.atk}</b> · 통 <b>${g.def}</b> · 지 <b>${g.int}</b> ${loy}${fr}</span>
+    <span class="cp-gen-stats"><span class="cp-pow">⚔️${cpPow(id)}</span> 무 <b>${g.atk}</b> · 통 <b>${g.def}</b> · 지 <b>${g.int}</b> ${loy}${fr}</span>
   </div>`;
 }
 
@@ -458,7 +464,7 @@ function cpRenderPanel() {
   if (!cpSel) { box.innerHTML = '<div class="cp-hint">성을 눌러 보세요</div>'; return; }
   const c = cp.cities[cpSel], C = CP_CITY[cpSel];
   const mine = cpCanCommand(cpSel);
-  const gens = c.owner ? cpSortBy(cpGensIn(cpSel, c.owner), 'atk') : [];
+  const gens = c.owner ? cpSortBy(cpGensIn(cpSel, c.owner), 'pow') : [];
   const free = cpFreeIn(cpSel);
   const orderCol = c.order >= 60 ? '' : c.order >= 30 ? 'style="color:var(--accent)"' : 'style="color:var(--danger)"';
   let html = `<div class="cp-city-head">
@@ -571,7 +577,7 @@ function cpReportClose() {
 function cpPickGeneral(title, statKey, statLabel, fn, extra, allowMe) {
   const ids = cpSortBy(cpGensIn(cpSel, cpCF()).filter(id => !cp.gens[id].acted && (id !== cp.pid || (allowMe && cp.me.ap > 0))), statKey);
   cpPicker(title, extra || `${statLabel}${josa(statLabel, '이')} 높을수록 효과가 큽니다`, ids.map(id => ({
-    html: `${cpChibi(id, 36)}<span class="cp-pi-main">${CPG[id].name}</span><span class="cp-pi-side">${statLabel} <b>${CPG[id][statKey]}</b></span>`,
+    html: `${cpChibi(id, 36)}<span class="cp-pi-main">${CPG[id].name}</span><span class="cp-pi-side">${statLabel} <b>${cpStat(id, statKey)}</b></span>`,
     fn: () => fn(id)
   })));
 }
@@ -760,7 +766,7 @@ function cpCommand(kind) {
   } else if (kind === 'move') {
     const dests = CP_ADJ[cpSel].filter(n => cp.cities[n].owner === cpCF());
     if (!dests.length) { showToast('이웃한 내 성이 없습니다'); return; }
-    cpPickGeneral('이동할 장수', 'atk', '무력', id => {
+    cpPickGeneral('이동할 장수', 'pow', '전력', id => {
       cpPicker(`${CPG[id].name} 이동할 곳`, '', dests.map(d => ({
         html: `<span class="cp-pi-main">🏯 ${CP_CITY[d].name}</span><span class="cp-pi-side">병사 ${cpFmt(cp.cities[d].soldiers)} · 장수 ${cpGensIn(d, cpCF()).length}</span>`,
         fn: () => cpPickAmount(`병사를 얼마나 데려갈까요?`, c.soldiers, true, amt => {
@@ -785,14 +791,14 @@ function cpCommand(kind) {
     const targets = CP_ADJ[cpSel].filter(n => cp.cities[n].owner !== cpCF());
     if (!targets.length) { showToast('공격할 수 있는 이웃 성이 없습니다'); return; }
     if (c.soldiers < 500) { showToast('병사가 500명 이상 있어야 출진할 수 있습니다'); return; }
-    cpPickGeneral('출진할 주장', 'atk', '무력', id => {
+    cpPickGeneral('출진할 주장', 'pow', '전력', id => {
       cpPicker('공격할 성', '병사·훈련·성벽·수비 장수를 보고 고르세요', targets.map(t => {
         const tc = cp.cities[t];
         const d = cpCityDefenders(t);
         const dn = (CPG[d.main] || CP_GARRISON).name + (d.subs.length ? ` 외 ${d.subs.length}` : '');
         return {
           html: `<span class="cp-pi-main"><span class="cp-dot" style="background:${cpFacColor(tc.owner)}"></span>${CP_CITY[t].name} <small>${cpFacName(tc.owner)}</small></span>
-            <span class="cp-pi-side">👥 ${cpFmt(tc.soldiers)} · 🎯 ${Math.round(tc.train)} · 🧱 ${Math.round(tc.wall)}<br>🛡️ ${dn}</span>`,
+            <span class="cp-pi-side">👥 ${cpFmt(tc.soldiers)} · 🎯 ${Math.round(tc.train)} · 🧱 ${Math.round(tc.wall)}<br>🛡️ ${dn} ⚔️${cpPow(d.main)}</span>`,
           fn: () => cpPickAmount('출진할 병사 수', c.soldiers, false, amt => cpPickSubs(id, subs => {
             if (id === cp.pid && !cpUseAP()) return;
             cpStartAttack(id, subs, cpSel, t, amt);
@@ -804,7 +810,7 @@ function cpCommand(kind) {
 }
 
 function cpPickSubs(mainId, fn) {
-  const ids = cpSortBy(cpGensIn(cpSel, cpCF()).filter(x => x !== mainId && x !== cp.pid && !cp.gens[x].acted), 'atk');
+  const ids = cpSortBy(cpGensIn(cpSel, cpCF()).filter(x => x !== mainId && x !== cp.pid && !cp.gens[x].acted), 'pow');
   if (!ids.length) { fn([]); return; }
   cpMultiPicker('부장 고르기', `최대 ${CP_MAX_SUBS}명. 부장의 무력·통솔 15%가 주장에게 더해지고, 지력이 높으면 첩보·정찰이 좋아집니다`, ids.map(id => ({
     value: id,
@@ -1117,9 +1123,9 @@ function cpAiTurn(f) {
       // 2) 출진
       if (front.length && !attacked && attacks < maxAttacks && c.soldiers >= 3000 && Math.random() < 0.5) {
         const targets = front.filter(t => !cp.cities[t].owner || cp.cities[t].owner !== myF || canHitPlayer);
-        const gens = cpSortBy(cpGensIn(city, f).filter(x => x !== cp.pid && !cp.gens[x].acted), 'atk');
+        const gens = cpSortBy(cpGensIn(city, f).filter(x => x !== cp.pid && !cp.gens[x].acted), 'pow');
         const main = gens[0], subs = gens.slice(1, gens.length >= 4 ? 3 : gens.length >= 3 ? 2 : 1);
-        const my = c.soldiers * 0.75 * cpTrainMul(c.train) + (CPG[main].atk + cpSubBonus(subs, 'atk')) * 40;
+        const my = c.soldiers * 0.75 * cpTrainMul(c.train) + (cpPow(main) + cpSubBonus(subs, 'pow')) * 40;
         let best = null, bestScore = 0;
         targets.forEach(t => {
           const sc = my / cpStrength(t);
@@ -1175,7 +1181,7 @@ function cpAiTurn(f) {
         const amt = c.soldiers - 1500;
         cp.cities[dest].soldiers += amt; c.soldiers -= amt;
         const gs = cpGensIn(city, f).filter(x => x !== cp.pid);
-        if (gs.length > 1) cp.gens[cpBest(gs, 'atk')].city = dest;
+        if (gs.length > 1) cp.gens[cpBest(gs, 'pow')].city = dest;
       }
     }
   });
@@ -1191,8 +1197,8 @@ function cpAutoAttack(f, gid, subs, from, target, amt, detached) {
   const d = cpCityDefenders(target);
   const dg = CPG[d.main] || CP_GARRISON;
   const ag = CPG[gid];
-  const aAtk = ag.atk + cpSubBonus(subs, 'atk'), aDef = ag.def + cpSubBonus(subs, 'def');
-  const dAtk = dg.atk + cpSubBonus(d.subs, 'atk'), dDef = dg.def + cpSubBonus(d.subs, 'def');
+  const aAtk = cpPow(ag) + cpSubBonus(subs, 'pow'), aDef = ag.def + cpSubBonus(subs, 'def');
+  const dAtk = cpPow(dg) + cpSubBonus(d.subs, 'pow'), dDef = dg.def + cpSubBonus(d.subs, 'def');
   let a = amt, dd = t.soldiers;
   const d0 = Math.max(1, t.soldiers);
   for (let r = 0; r < CP_MAX_ROUNDS && a > 0 && dd > 0; r++) {
@@ -1294,8 +1300,8 @@ function cpBeginBattle(o) {
   const subInt = Math.max(0, ...o.pSubs.map(s => CPG[s].int));
   cb = Object.assign(o, {
     GT, pMax: Math.max(1, o.pSold), eMax: Math.max(1, o.eSold),
-    pAtk: pg.atk + cpSubBonus(o.pSubs, 'atk'), pDef: pg.def + cpSubBonus(o.pSubs, 'def'),
-    eAtk: eg.atk + cpSubBonus(o.eSubs, 'atk'), eDef: eg.def + cpSubBonus(o.eSubs, 'def'),
+    pAtk: cpPow(pg) + cpSubBonus(o.pSubs, 'pow'), pDef: pg.def + cpSubBonus(o.pSubs, 'def'),
+    eAtk: cpPow(eg) + cpSubBonus(o.eSubs, 'pow'), eDef: eg.def + cpSubBonus(o.eSubs, 'def'),
     pInt: Math.max(pg.int, subInt), eInt: Math.max(eg.int, ...o.eSubs.map(s => CPG[s].int)),
     pCards: { adv: n, def: n, fln: n, fir: GT.firCards ? Math.max(n, GT.firCards) : n },
     eCards: { adv: 2, def: 2, fln: 2, fir: 2 },
@@ -1309,7 +1315,7 @@ function cpBeginBattle(o) {
   showScreen('screen-cp-battle');
   const where = CP_CITY[o.target].name;
   cpbLog(o.attack ? `⚔️ ${where} 공격 개시! ${pg.name} vs ${eg.name}` : `🛡️ ${where} 방어전! ${pg.name} vs ${eg.name}`);
-  if (o.pSubs.length || o.eSubs.length) cpbLog(`🎖️ 부장 보정 — 아군 무력 ${pg.atk}→${cb.pAtk}, 적 무력 ${eg.atk}→${cb.eAtk}`);
+  if (o.pSubs.length || o.eSubs.length) cpbLog(`🎖️ 부장 보정 — 아군 전력 ${cpPow(pg)}→${cb.pAtk}, 적 전력 ${cpPow(eg)}→${cb.eAtk}`);
   const ag = ALL_GENERALS.find(x => x.id === o.pGen);
   if (ag) cpbLog(`✨ ${ag.trait}: ${traitTextPlain(ag.traitDesc, ag.name, eg.name)}`);
   cpbNextRound();
@@ -1369,7 +1375,7 @@ function cpbRender() {
       <div class="cpb-info">
         <span class="gen-tag ${cls === 'me' ? 'p' : 'e'}">${tag}</span>
         <div class="cpb-name">${g.name}${subs.length ? `<small> +${subs.length}</small>` : ''}</div>
-        <div class="cpb-stat">무 ${atk}${atk !== g.atk ? '↑' : ''} · 통 ${g.def} · 지 ${g.int}</div>
+        <div class="cpb-stat">⚔️ 전력 <b>${atk}</b>${atk !== cpPow(g) ? '↑' : ''} <small>(무 ${g.atk} · 통 ${g.def} · 지 ${g.int})</small></div>
         <div class="cpb-sold">👥 ${Math.max(0, Math.round(sold))} <small>/ ${max}</small></div>
         <div class="hp-bar-container"><div class="hp-bar" style="width:${Math.max(0, sold / max * 100)}%"></div></div>
         <div class="cpb-stat">🎯 훈련 ${Math.round(train)}</div>

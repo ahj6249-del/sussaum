@@ -949,3 +949,5 @@ body, button, input { font-family: var(--font); }
 .cp-me-name { font-size: 1.05rem; }
 .cp-me-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; }
 .cp-me-btns .cp-cmd { padding: 7px 2px; font-size: 0.8rem; }
+
+.cp-pow { color: #fca5a5; font-weight: 900; margin-right: 3px; }
