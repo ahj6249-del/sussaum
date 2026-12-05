@@ -999,12 +999,19 @@
         ["사마가문", "사마의 군세", 48, 21, "천계 심판"]
       ];
 
+      // 웨이브에 따른 적 카드 장수 (10웨이브부터 3장, 15웨이브부터 4장)
+      function enemyCardCount(w) {
+        return w >= 15 ? 4 : (w >= 10 ? 3 : 2);
+      }
+
       function setupEnemyForWave() {
         let w = state.wave;
+        let ec = enemyCardCount(w);
+        let ecards = { adv: ec, def: ec, fln: ec, fir: ec };
         if (bosses[w]) {
           let b = bosses[w];
           state.enemy = {
-            name: b.name, title: b.title, hp: b.hp, maxHp: b.hp, atk: b.atk, def: b.def, level: w, cards: { adv: 2, def: 2, fln: 2, fir: 2 }, readSkill: b.readSkill,
+            name: b.name, title: b.title, hp: b.hp, maxHp: b.hp, atk: b.atk, def: b.def, level: w, cards: ecards, readSkill: b.readSkill,
             generalName: b.genName, generalAtk: b.genAtk, generalDef: b.genDef, generalTrait: b.trait
           };
         } else {
@@ -1018,7 +1025,7 @@
           let genAtkVal = 20 + Math.floor(w * 4.5) + over * 3;
           let genDefVal = 7 + Math.floor(w * 1.5) + Math.floor(over * 1);
           state.enemy = {
-            name: `${info[0]} (Lv.${w})`, title: info[1], hp: hpVal, maxHp: hpVal, atk: atkVal, def: defVal, level: w, cards: { adv: 2, def: 2, fln: 2, fir: 2 }, readSkill: readVal,
+            name: `${info[0]} (Lv.${w})`, title: info[1], hp: hpVal, maxHp: hpVal, atk: atkVal, def: defVal, level: w, cards: ecards, readSkill: readVal,
             generalName: info[1].split(" ")[0], generalAtk: genAtkVal, generalDef: genDefVal, generalTrait: info[4]
           };
         }
@@ -1041,7 +1048,7 @@
         if (checkAndRefillCards(state.player.cards, perkLevel('cardUp'))) {
           addLog(`🔄 카드 재정비! 아군 각 명령 ${2 + perkLevel('cardUp')}장으로 리필되었습니다.`);
         }
-        let enemyBonus = state.wave >= 15 ? 2 : (state.wave >= 10 ? 1 : 0);
+        let enemyBonus = enemyCardCount(state.wave) - 2;
         if (checkAndRefillCards(state.enemy.cards, enemyBonus)) {
           addLog(`🔄 적 카드 재정비! 적 각 명령 ${2 + enemyBonus}장으로 리필되었습니다.`);
         }
@@ -1426,7 +1433,7 @@
 
         // 적 카드 소모 (소프트락 방지 체크)
         if (state.enemy.cards.adv === 0 && state.enemy.cards.def === 0 && state.enemy.cards.fln === 0 && state.enemy.cards.fir === 0) {
-          let eb = state.wave >= 15 ? 2 : (state.wave >= 10 ? 1 : 0);
+          let eb = enemyCardCount(state.wave) - 2;
           state.enemy.cards = { adv: 2 + eb, def: 2 + eb, fln: 2 + eb, fir: 2 + eb };
           addLog(`🔄 적 카드 재정비! 적 각 명령 ${2 + eb}장으로 리필되었습니다.`);
         }
