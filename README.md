@@ -44,5 +44,5 @@
 ## 실행
 `index.html` 을 브라우저로 열면 바로 플레이됩니다. 빌드 과정 없음.
 
-## 라이브
-https://sussaum.netlify.app/
+## 배포
+Cloudflare 에 연결되어 있어 `main` 브랜치에 올라가면 자동으로 사이트에 반영됩니다. (설정: `wrangler.toml`)
