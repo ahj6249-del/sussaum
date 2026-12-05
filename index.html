@@ -1150,7 +1150,7 @@
         '건업 수군':     { id:'eombaek', desc:'{E}의 군세는 카드가 3종만 0이어도 재정비한다' },
         '완성 수비대':   { id:'jangsu',  desc:'교착에서 {E}의 군세가 받는 피해가 55% 줄어든다' },
         '조위 정예':     { id:'hahuyeon',desc:'{E}의 군세는 30% 확률로 2연타를 친다' },
-        '오나라 도독부': { id:'yuksson', desc:'{E}의 군세는 3라운드마다 {P}의 화계 카드를 1장 없앤다' },
+        '오나라 도독부': { id:'yuksson', desc:'{E}의 군세는 화계를 간파해 {P}의 화계 피해를 40% 줄인다' },
         '사마가문':      { id:'samaui',  desc:'{E}의 군세는 5라운드마다 {P}의 최대 체력 5%를 깎는다' }
       };
 
@@ -1851,10 +1851,7 @@
           addLog(`⚡ 천계 심판: 최대 체력 5% 감소 (-${loss})`);
         }
         // 육손(화계 통찰): 내 화계 카드 1장 소모
-        if (ET === 'yuksson' && rn % 3 === 1 && state.player.cards.fir > 0) {
-          state.player.cards.fir--;
-          addLog('🌊 화계 통찰: 화계 카드 1장이 봉쇄되었습니다.');
-        }
+
         // 엄백호(강동 덕왕): 카드 3종만 0이어도 리필
         if (ET === 'eombaek') {
           let zeros = ['adv','def','fln','fir'].filter(c => state.player.cards[c] === 0).length;
@@ -1896,6 +1893,11 @@
           baseDmg *= (GT.allDmg || 1.0);
           baseDmg *= (GT.winDmg || 1.0);
           if (pCmd === 'fir' && GT.firDmg) baseDmg *= (1 + GT.firDmg);
+          // 육손 화계 통찰: 화계 피해 40% 감소
+          if (pCmd === 'fir' && ET === 'yuksson') {
+            baseDmg *= 0.60;
+            roundTitleNote += ' [화계 통찰 -40%]';
+          }
           if (GT.comboOnHurt && state.hurtLastRound) {
             baseDmg *= (1 + GT.comboOnHurt);
             roundTitleNote = ` [백은사기 +${Math.round(GT.comboOnHurt*100)}%]`;
