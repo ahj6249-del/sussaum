@@ -425,7 +425,10 @@ function cpSelectCity(id) {
   if (cpDragMoved) { cpDragMoved = false; return; }
   cpSel = id;
   cpRenderMap();
+  openModal('overlay-cp-city');
+  document.getElementById('cp-panel').scrollTop = 0;
 }
+function cpCloseCity() { closeModal('overlay-cp-city'); }
 
 function cpLoyaltyColor(l) { return l >= 80 ? 'var(--success)' : l >= 55 ? 'var(--accent)' : 'var(--danger)'; }
 
@@ -461,6 +464,7 @@ function cpRenderPanel() {
   let html = `<div class="cp-city-head">
       <span class="cp-city-title">${C.name}</span>
       <span class="cp-owner" style="background:${cpFacColor(c.owner)}">${cpFacName(c.owner)}</span>
+      ${cp.gens[cp.pid].city === cpSel ? '<span class="cp-tag me">📍 내가 있는 곳</span>' : ''}
       <span class="cp-neigh">이웃: ${CP_ADJ[cpSel].map(n => `<span style="color:${cpFacColor(cp.cities[n].owner)}" onclick="cpSelectCity('${n}')">${CP_CITY[n].name}</span>`).join(' ')}</span>
     </div>
     <div class="cp-city-stats">
@@ -471,6 +475,7 @@ function cpRenderPanel() {
       <span>🌾 농업 <b>${Math.round(c.farm)}</b></span>
       <span>❤️ 민심 <b ${orderCol}>${Math.round(c.order)}</b></span>
     </div>`;
+  html += cpHereActions(cpSel);
 
   if (mine) {
     const idle = gens.filter(g => g !== cp.pid && !cp.gens[g].acted).length;
@@ -481,7 +486,7 @@ function cpRenderPanel() {
       ['move', '🚚 이동', ''], ['scheme', '🦊 계략', '50G~'], ['delegate', '🤖 위임', ''], ['attack', '⚔️ 출진', '']
     ];
     const fs = cp.factions[c.owner];
-    html += `<div class="cp-cmd-title">성 명령 <span>(쉬는 장수 ${idle}/${gens.filter(g => g !== cp.pid).length} · 세력 💰${Math.round(fs.gold)} 🌾${cpFmt(fs.food)})</span></div>
+    html += `<div class="cp-cmd-title">🏯 성 명령 <span>(쉬는 장수 ${idle}/${gens.filter(g => g !== cp.pid).length} · 세력 💰${Math.round(fs.gold)} 🌾${cpFmt(fs.food)})</span></div>
       <div class="cp-cmd-grid">${cmds.map(([k, label, cost, always]) =>
         `<button class="cp-cmd${k === 'attack' ? ' atk' : ''}" ${idle || always || (k === 'attack' && meLead) ? '' : 'disabled'} onclick="cpCommand('${k}')">${label}${cost ? `<small>${cost}</small>` : ''}</button>`).join('')}</div>`;
   }
@@ -788,10 +793,13 @@ function cpCommand(kind) {
         return {
           html: `<span class="cp-pi-main"><span class="cp-dot" style="background:${cpFacColor(tc.owner)}"></span>${CP_CITY[t].name} <small>${cpFacName(tc.owner)}</small></span>
             <span class="cp-pi-side">👥 ${cpFmt(tc.soldiers)} · 🎯 ${Math.round(tc.train)} · 🧱 ${Math.round(tc.wall)}<br>🛡️ ${dn}</span>`,
-          fn: () => cpPickAmount('출진할 병사 수', c.soldiers, false, amt => cpPickSubs(id, subs => cpStartAttack(id, subs, cpSel, t, amt)))
+          fn: () => cpPickAmount('출진할 병사 수', c.soldiers, false, amt => cpPickSubs(id, subs => {
+            if (id === cp.pid && !cpUseAP()) return;
+            cpStartAttack(id, subs, cpSel, t, amt);
+          }))
         };
       }));
-    }, '내 장수가 주장이 되면 직접 싸우고 공적·명성을 얻습니다 (행동력을 모두 씁니다)', true);
+    }, '내 장수가 주장이 되면 직접 싸우고 공적·명성을 얻습니다 (행동력 1)', true);
   }
 }
 
@@ -891,6 +899,7 @@ function cpDelegate(city, ids, fac) {
 function cpEndTurn() {
   const idle = cpCommandCities().reduce((n, c) => n + cpGensIn(c, cp.cities[c].owner).filter(g => g !== cp.pid && !cp.gens[g].acted).length, 0);
   const go = () => {
+    cpCloseCity();
     cp.news = [];
     cp.pending = [];
     const order = cpShuffle(Object.keys(CP_FACTIONS).filter(f => f !== cp.player && cp.factions[f] && cp.factions[f].alive));
@@ -1250,7 +1259,6 @@ function cpStartAttack(gid, subs, from, target, amt, opt) {
   const t = cp.cities[target];
   if (!opt.detached) cp.cities[from].soldiers -= amt;
   [gid, ...subs].forEach(id => { cp.gens[id].acted = true; });
-  if (gid === cp.pid) cp.me.ap = 0;
   const d = cpCityDefenders(target);
   cpBeginBattle({
     attack: true, from, target, pGen: gid, pSubs: subs,
@@ -1297,6 +1305,7 @@ function cpBeginBattle(o) {
   cb.scout = 1 + Math.floor(cb.pInt / 35) + o.pSubs.filter(s => CPG[s].int >= 70).length;
   cb.readSkill = Math.min(0.45, cb.eInt / 250);
   document.getElementById('cpb-log').innerHTML = '';
+  cpCloseCity();
   showScreen('screen-cp-battle');
   const where = CP_CITY[o.target].name;
   cpbLog(o.attack ? `⚔️ ${where} 공격 개시! ${pg.name} vs ${eg.name}` : `🛡️ ${where} 방어전! ${pg.name} vs ${eg.name}`);
@@ -1629,6 +1638,7 @@ function cpbEnd(result) {
 }
 
 function cpExitToHome() {
+  cpCloseCity();
   if (cp) cpSave();
   goHome();
 }

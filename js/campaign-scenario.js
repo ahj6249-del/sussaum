@@ -243,7 +243,7 @@ function cpKill(id) {
 
 // 군주가 죽으면 자식이나 가장 뛰어난 장수가 뒤를 잇는다
 function cpSuccession(fac, oldId) {
-  const gens = cpGensOf(fac);
+  const gens = cpGensOf(fac).filter(x => x !== oldId);
   if (!gens.length) {
     cpCitiesOf(fac).forEach(c => { cp.cities[c].owner = null; });
     cp.factions[fac].alive = false;

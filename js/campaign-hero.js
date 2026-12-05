@@ -259,46 +259,115 @@ function cpRoleLabel() {
   return '<span class="cp-tag pris">포로</span>';
 }
 
+// 지도 아래 한 줄짜리 내 장수 띠 (누르면 자세히)
 function cpHeroPanel() {
+  const id = cp.pid, g = CPG[id], st = cpMyGen(), r = cpRole(), here = st.city;
+  let sub;
+  if (r === 'prisoner') sub = `⛓️ ${cpFacName(cp.cities[here].owner)}에 사로잡힘`;
+  else if (r === 'officer' && cp.me.mission) {
+    const m = cp.me.mission;
+    sub = `📜 임무: ${CP_CITY[m.city].name} ${CP_MISSION_NAMES[m.kind]} ${m.done ? '✅' : ''}`;
+  } else if (r === 'free') sub = '사관하거나 거병할 수 있습니다';
+  else sub = '성을 눌러 명령하세요';
+  return `<div class="cp-hero mini">
+    <button class="cp-hero-me" onclick="cpShowMe()">
+      <span class="cp-hero-chibi">${cpChibi(id, 40)}</span>
+      <span class="cp-hero-info">
+        <span class="cp-hero-name">${g.name} ${cpRoleLabel()}</span>
+        <span class="cp-hero-stat">🎂 ${cpAge(id)}세 · 📣 ${cp.me.fame}${r === 'officer' ? ` · ⭐ ${cp.me.merit}` : ''}</span>
+        <span class="cp-hero-stat">${sub}</span>
+      </span>
+    </button>
+    <button class="cp-hero-go" onclick="cpSelectCity('${here}')">📍 ${CP_CITY[here].name}<small>할 일 보기</small></button>
+  </div>`;
+}
+
+// 내 장수 자세히 (능력치·가족·하야)
+function cpShowMe() {
   const id = cp.pid, g = CPG[id], st = cpMyGen(), r = cpRole();
-  const here = st.city, c = cp.cities[here];
   const b = (cp.bonus && cp.bonus[id]) || {};
   const plus = k => b[k] ? `<small class="cp-plus">+${b[k]}</small>` : '';
   const rk = cpRankOf(cp.me.merit), next = CP_RANKS[rk + 1];
-  const meritTxt = r === 'officer' ? `⭐ 공적 ${cp.me.merit}${next ? ` <small>(${next.name}까지 ${next.merit - cp.me.merit})</small>` : ''}` : '';
-  let html = `<div class="cp-hero">
-    <div class="cp-hero-top">
-      <span class="cp-hero-chibi" onclick="cpSelectCity('${here}')">${cpChibi(id, 52)}</span>
-      <div class="cp-hero-info">
-        <div class="cp-hero-name">${g.name} ${cpRoleLabel()} ${st.faction ? cpFacSpan(st.faction) : ''}</div>
-        <div class="cp-hero-stat">무 <b>${g.atk}</b>${plus('atk')} · 통 <b>${g.def}</b>${plus('def')} · 지 <b>${g.int}</b>${plus('int')} · 📍<a onclick="cpSelectCity('${here}')">${CP_CITY[here].name}</a></div>
-        <div class="cp-hero-stat">${meritTxt} 📣 명성 ${cp.me.fame} · ⚡ 행동력 <b>${cp.me.ap}</b>/${CP_AP}</div>
-        <div class="cp-hero-stat">🎂 ${cpAge(id)}세${cpSpouse(id) ? ` · 💍 ${CPG[cpSpouse(id)].name}` : ''}${cpKidsOf(id).length + cpYoungRosterKids(id).length ? ` · 👶 ${cpKidsOf(id).length + cpYoungRosterKids(id).length}` : ''}${cpAllKidsOf(id).filter(x => cp.gens[x]).length ? ` · 🎓 ${cpAllKidsOf(id).filter(x => cp.gens[x]).length}` : ''}</div>
-      </div>
-    </div>`;
+  const kids = cpKidsOf(id).length + cpYoungRosterKids(id).length;
+  const grown = cpAllKidsOf(id).filter(x => cp.gens[x]).length;
+  const lines = [
+    `<div class="cp-me-head">${cpChibi(id, 56)}<div><b class="cp-me-name">${g.name}</b> ${cpRoleLabel()}<br>${st.faction ? cpFacSpan(st.faction) : '<span class="cp-tag free">재야</span>'} · 📍 ${CP_CITY[st.city].name}</div></div>`,
+    `⚔️ 무력 <b>${g.atk}</b>${plus('atk')} · 🛡️ 통솔 <b>${g.def}</b>${plus('def')} · 📜 지력 <b>${g.int}</b>${plus('int')}`,
+    `🎂 ${cpAge(id)}세 · 📣 명성 ${cp.me.fame} · 💰 ${Math.round(cp.me.gold)} · ⚡ ${cp.me.ap}/${CP_AP}`,
+  ];
+  if (r === 'officer') lines.push(`⭐ 공적 ${cp.me.merit}${next ? ` <small>(${next.name}까지 ${next.merit - cp.me.merit})</small>` : ''}`);
   if (r === 'officer' && cp.me.mission) {
     const m = cp.me.mission;
-    html += `<div class="cp-mission">📜 주군의 임무: <b>${CP_CITY[m.city].name} ${CP_MISSION_NAMES[m.kind]}</b> ${m.done ? '✅ 완료' : '(공적 +20)'}</div>`;
+    lines.push(`<div class="cp-mission">📜 주군의 임무: <b>${CP_CITY[m.city].name} ${CP_MISSION_NAMES[m.kind]}</b> ${m.done ? '✅ 완료' : '(그 성에서 하면 공적 +20)'}</div>`);
   }
-  if (r === 'prisoner') {
-    html += `<div class="cp-mission">⛓️ ${cpFacName(c.owner)}에 사로잡혀 있습니다.</div></div>`;
-    return html;
+  lines.push(`💍 ${cpSpouse(id) ? CPG[cpSpouse(id)].name : '미혼'}${kids ? ` · 👶 ${kids}` : ''}${grown ? ` · 🎓 ${grown}` : ''}`);
+  const btns = [`<button class="cp-cmd hero fam" onclick="closeModal('overlay-cp-report'); cpShowFamily()">👪 가족</button>`];
+  if (r === 'officer') btns.push(`<button class="cp-cmd hero quit" onclick="closeModal('overlay-cp-report'); cpRetire()">🚪 하야<small>재야로</small></button>`);
+  if (r === 'ruler') btns.push(`<button class="cp-cmd hero quit" onclick="closeModal('overlay-cp-report'); cpRetire()">🚪 은퇴<small>자리를 물려줌</small></button>`);
+  lines.push(`<div class="cp-me-btns">${btns.join('')}</div>`);
+  cpReport('👤 내 장수', lines);
+}
+
+// 성 시트 안: 그 성에서 내가 할 수 있는 일
+function cpHereActions(cid) {
+  const id = cp.pid, st = cpMyGen(), r = cpRole(), here = st.city, me = cp.me;
+  const title = `<div class="cp-cmd-title">🧍 ${CPG[id].name}의 행동 <span>(⚡ ${me.ap}/${CP_AP})</span></div>`;
+  if (r === 'prisoner') return here === cid ? title + '<div class="cp-hint">⛓️ 사로잡혀 있어 아무것도 할 수 없습니다</div>' : '';
+  const mHere = r === 'officer' && me.mission && !me.mission.done && me.mission.city === cid;
+  if (cid !== here) {
+    const near = CP_ADJ[here].includes(cid);
+    const can = near && (r === 'free' || cp.cities[cid].owner === st.faction);
+    let h = title;
+    if (can) h += `<button class="cp-cmd hero wide" ${me.ap > 0 ? '' : 'disabled'} onclick="cpMoveTo('${cid}')">🚶 ${CP_CITY[cid].name}${josa(CP_CITY[cid].name, '로')} 이동<small>⚡1</small></button>`;
+    else h += `<div class="cp-hint">${near ? '다른 세력의 성으로는 들어갈 수 없습니다 (재야는 가능)' : `지금 <a onclick="cpSelectCity('${here}')">${CP_CITY[here].name}</a>에 있습니다. 이웃 성으로만 이동할 수 있습니다`}</div>`;
+    if (mHere) h += `<div class="cp-mission">📜 이번 달 임무를 할 성입니다. 이리로 이동해서 하세요</div>`;
+    return h;
   }
-  const acts = [['train', '🏋️ 단련'], ['search', '🔎 탐색'], ['visit', '🍶 교류'], ['go', '🚶 이동']];
-  if (!cpSpouse(id)) acts.push(['marry', '💍 구혼']);
+  const c = cp.cities[here], rk = cpRankOf(me.merit);
+  const acts = [['train', '🏋️ 단련'], ['search', '🔎 탐색'], ['visit', '🍶 교류']];
+  if (mHere) acts.unshift(['mission', `📜 임무<small>${CP_MISSION_NAMES[me.mission.kind]}</small>`]);
+  if (!cpSpouse(id)) acts.push(['marry', '💍 구혼<small>100G</small>']);
   if (r === 'officer') {
-    acts.push(['mission', '📜 임무']);
-    if (rk >= 1) acts.push(['propose', '🗣️ 진언']);
-    if (cp.me.governor && rk >= 3) acts.push(['rebel', '🏴 독립']);
+    if (rk >= 1 && c.owner === st.faction) acts.push(['propose', '🗣️ 진언<small>출진 건의</small>']);
+    if (me.governor === here && rk >= 3) acts.push(['rebel', '🏴 독립']);
   }
   if (r === 'free') {
     if (c.owner) acts.push(['serve', '🙇 사관']);
-    if (!c.owner) acts.push(['raise', '🚩 거병']);
+    else acts.push(['raise', '🚩 거병']);
   }
-  acts.push(['family', '👪 가족']);
-  html += `<div class="cp-hero-acts">${acts.map(([k, l]) =>
-    `<button class="cp-cmd hero${k === 'family' ? ' fam' : ''}" ${cp.me.ap > 0 || k === 'family' ? '' : 'disabled'} onclick="cpHero('${k}')">${l}</button>`).join('')}</div></div>`;
-  return html;
+  return title + `<div class="cp-cmd-grid">${acts.map(([k, l]) =>
+    `<button class="cp-cmd hero${k === 'mission' ? ' mis' : ''}" ${me.ap > 0 ? '' : 'disabled'} onclick="cpHero('${k}')">${l}</button>`).join('')}</div>`;
+}
+
+function cpMoveTo(d) {
+  if (!cpUseAP()) return;
+  cpMyGen().city = d;
+  cpSel = d;
+  cpHeroDone(`🚶 ${CP_CITY[d].name}${josa(CP_CITY[d].name, '로')} 이동했습니다`);
+}
+
+// 하야(신하) · 은퇴(군주) → 재야
+function cpRetire() {
+  const id = cp.pid, st = cpMyGen(), r = cpRole(), fac = st.faction, name = CPG[id].name;
+  const leave = () => {
+    st.faction = null; st.kin = null; st.acted = false; st.loyalty = 0;
+    cp.me.merit = 0; cp.me.governor = null; cp.me.mission = null;
+    cpSyncRole();
+  };
+  if (r === 'officer') {
+    cpConfirm('🚪 하야', `${CP_FACTIONS[fac].name}의 관직을 내려놓고 재야로 돌아갑니다.<br><small>공적·관직${cp.me.governor ? '·태수 자리' : ''}를 모두 잃습니다. 명성과 돈은 그대로입니다.</small>`, '하야한다', () => {
+      const fname = CP_FACTIONS[fac].name;
+      leave();
+      cpHeroDone(null, ['🚪 하야', [`${name}${josa(name, '가')} ${fname}의 관직을 내려놓고 재야로 돌아갔습니다.`, '이제 어느 성이든 다닐 수 있고, 다른 세력에 사관하거나 거병할 수 있습니다.']]);
+    });
+  } else if (r === 'ruler') {
+    if (!cpGensOf(fac).some(x => x !== id)) { showToast('뒤를 이을 장수가 없어 은퇴할 수 없습니다'); return; }
+    cpConfirm('🚪 은퇴', `군주 자리를 물려주고 재야로 물러납니다.<br>뒤는 자식 → 일족 → 가장 뛰어난 장수 순으로 잇습니다.<br><small>더 이상 ${CP_FACTIONS[fac].name}에 명령할 수 없습니다.</small>`, '은퇴한다', () => {
+      cpSuccession(fac, id);
+      leave();
+      cpHeroDone(null, ['🚪 은퇴', [...cp.news.splice(0), `${name}${josa(name, '는')} 재야로 물러났습니다. 이제 자유로운 몸입니다.`]]);
+    });
+  }
 }
 
 // =====================================================================
@@ -413,14 +482,14 @@ function cpHero(kind) {
     if (c.soldiers < 1000) { showToast('이 성의 병사가 1000명 이상 있어야 합니다'); return; }
     const rk = cpRankOf(me.merit);
     const amt = Math.min(CP_RANKS[rk].troops, Math.floor(c.soldiers * 0.8 / 100) * 100);
-    cpPicker('🗣️ 진언: 출진 건의', `주군이 받아들이면 내가 주장이 되어 병사 ${amt}명을 이끕니다. 행동력을 모두 씁니다`, targets.map(t => {
+    cpPicker('🗣️ 진언: 출진 건의', `주군이 받아들이면 내가 주장이 되어 병사 ${amt}명을 이끕니다. 행동력 1`, targets.map(t => {
       const tc = cp.cities[t];
       const ratio = (amt * cpTrainMul(c.train) + CPG[id].atk * 40) / cpStrength(t);
       const ch = cpClamp(0.15 + rk * 0.15 + (ratio - 1) * 0.3 + cpFriend(CP_FACTIONS[st.faction].ruler) / 300, 0.05, 0.95);
       return {
         html: `<span class="cp-pi-main"><span class="cp-dot" style="background:${cpFacColor(tc.owner)}"></span>${CP_CITY[t].name} <small>${cpFacName(tc.owner)}</small></span><span class="cp-pi-side">👥 ${cpFmt(tc.soldiers)} · 🧱 ${Math.round(tc.wall)}<br>받아들일 확률 ${Math.round(ch * 100)}%</span>`,
         fn: () => {
-          const used = me.ap; me.ap = 0;
+          if (!cpUseAP()) return;
           if (Math.random() >= ch) {
             cpHeroDone(null, ['🗣️ 진언', [`주군이 ${CP_CITY[t].name} 공격을 받아들이지 않았습니다. "아직 때가 아니다."`]]);
             return;
@@ -431,7 +500,6 @@ function cpHero(kind) {
           cpReport('🗣️ 진언 채택!', [`주군이 허락했습니다. <b>${CPG[id].name}</b>${josa(CPG[id].name, '가')} 주장이 되어 ${CP_CITY[t].name}${josa(CP_CITY[t].name, '로')} 출진합니다!`,
             subs.length ? `부장: ${subs.map(x => CPG[x].name).join(', ')}` : '부장 없이 출진합니다.'],
             () => cpStartAttack(id, subs, here, t, amt, { fac: st.faction }));
-          void used;
         }
       };
     }));
@@ -460,7 +528,7 @@ function cpHero(kind) {
     const friends = cpFreeIn(here).filter(x => x !== id && !cp.gens[x].prisoner && cpFriend(x) >= 50).slice(0, CP_MAX_SUBS);
     const sold = 1000 + me.fame * 20 + friends.length * 500;
     cpConfirm('🚩 거병', `의병 <b>${sold}명</b>을 모아 ${CP_CITY[here].name}${josa(CP_CITY[here].name, '를')} 칩니다 (수비 ${c.soldiers}).<br>${friends.length ? `함께할 동료: ${friends.map(x => CPG[x].name).join(', ')}` : '함께할 동료가 없습니다 (재야 장수와 친밀 50 이상이면 합류)'}<br>이기면 새 세력의 군주가 됩니다!`, '거병한다', () => {
-      me.ap = 0;
+      if (!cpUseAP()) return;
       cpStartAttack(id, friends, here, here, sold, { raise: true, detached: true, fac: null });
     });
   } else if (kind === 'rebel') {

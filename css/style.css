@@ -925,3 +925,27 @@ body, button, input { font-family: var(--font); }
 .cp-lobby-group[open] summary::before { content: '▼ '; }
 .cp-lobby-head small { font-size: 0.62rem; color: var(--text-dim); }
 .cp-age { font-size: 0.6rem; color: var(--text-muted); margin-left: 2px; }
+
+/* ===== 지도 중심 화면: 성 시트 ===== */
+.cp-sheet-ov { justify-content: flex-end; padding: 0; background: rgba(5, 5, 12, 0.35) !important; }
+.cp-sheet { position: relative; width: 100%; max-height: 64%; display: flex; flex-direction: column; background: #191c2b;
+  border-top: 3px solid #000; box-shadow: 0 -3px 0 #3a2d5c; animation: cpsheetup 0.15s steps(3) 1; }
+@keyframes cpsheetup { from { transform: translateY(30%); } to { transform: translateY(0); } }
+.cp-sheet .cp-panel { max-height: none; flex: 1 1 auto; padding: 8px 10px 10px; }
+.cp-sheet-x { position: absolute; top: 4px; right: 6px; z-index: 2; background: #000; color: #fff; border: 2px solid #57534e; font-family: var(--font); font-size: 0.8rem; width: 28px; height: 28px; cursor: pointer; }
+.cp-city-head { padding-right: 30px; }
+.cp-hero.mini { flex-direction: row; align-items: stretch; gap: 6px; padding: 4px; }
+.cp-hero-me { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; background: none; border: none; color: var(--text); font-family: var(--font); text-align: left; cursor: pointer; padding: 0; }
+.cp-hero-me .cp-hero-stat { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-hero-go { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #3a2d5c; color: #facc15; border: 2px solid #000; box-shadow: 2px 2px 0 #000;
+  font-family: var(--font); font-weight: 900; font-size: 0.78rem; padding: 2px 8px; cursor: pointer; }
+.cp-hero-go small { font-size: 0.56rem; color: var(--text-dim); font-weight: 700; }
+.cp-hero-go:active { transform: translate(2px, 2px); box-shadow: none; }
+.cp-cmd.hero.wide { width: 100%; flex-direction: row; justify-content: center; gap: 6px; font-size: 0.8rem; padding: 7px; }
+.cp-cmd.hero.mis { background: #6b4f12; }
+.cp-cmd.hero.quit { background: #4a2020; }
+.cp-hint a { color: #facc15; text-decoration: underline; cursor: pointer; }
+.cp-me-head { display: flex; align-items: center; gap: 8px; }
+.cp-me-name { font-size: 1.05rem; }
+.cp-me-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; }
+.cp-me-btns .cp-cmd { padding: 7px 2px; font-size: 0.8rem; }

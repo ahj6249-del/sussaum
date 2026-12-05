@@ -267,7 +267,6 @@
           </div>
         </div>
         <div class="cp-hero-slot" id="cp-hero"></div>
-        <div class="cp-panel" id="cp-panel"></div>
         <div class="cp-bottom">
           <button class="btn secondary cp-allauto" onclick="cpDelegateAll()">🤖 전체 위임</button>
           <button class="btn cp-endturn" onclick="cpEndTurn()">턴 종료 ➔</button>
@@ -319,6 +318,14 @@
             <button class="btn secondary" id="cpb-duel" onclick="cpbDuel()">⚔️ 일기토 신청</button>
             <button class="btn secondary" id="cpb-retreat" onclick="cpbRetreat()">🏳️ 후퇴</button>
           </div>
+        </div>
+      </div>
+
+      <!-- 천하통일: 성 정보·할 일 시트 -->
+      <div id="overlay-cp-city" class="overlay cp-sheet-ov" onclick="if (event.target === this) cpCloseCity()">
+        <div class="cp-sheet">
+          <button class="cp-sheet-x" onclick="cpCloseCity()" aria-label="닫기">✕</button>
+          <div class="cp-panel" id="cp-panel"></div>
         </div>
       </div>
 
