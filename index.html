@@ -225,12 +225,8 @@
       .clue-panel { background: rgba(244,162,97,0.08); border: 1px dashed var(--accent); border-radius: 6px; padding: 4px 6px; display: flex; flex-direction: column; gap: 2px; }
       .clue-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.66rem; font-weight: 700; color: var(--accent); }
       .clue-items { display: flex; flex-direction: column; font-size: 0.65rem; gap: 1px; }
-      .clue-item { background: rgba(0,0,0,0.25); padding: 2px 5px; border-radius: 4px; border-left: 3px solid var(--accent); display: flex; justify-content: space-between; align-items: center; max-height: 1.75em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .clue-item span:first-child {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
+      .clue-item { background: rgba(0,0,0,0.25); padding: 3px 5px; border-radius: 4px; border-left: 3px solid var(--accent); display: flex; justify-content: space-between; align-items: center; overflow: hidden; white-space: nowrap; gap: 2px; }
+      .clue-item > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .clue-item.verified-real { border-left-color: var(--success); background: rgba(42,157,143,0.12); }
       .clue-item.verified-fake { border-left-color: var(--danger); background: rgba(230,57,70,0.12); }
 
@@ -954,10 +950,17 @@
       const cmdIcons = { 'adv': '⚔️', 'def': '🛡️', 'fln': '🐎', 'fir': '🔥' };
 
       const clueTexts = {
-        'adv': '적 좌익에서 먼지가 크게 인다',
+        'adv': '적 본진이 대열을 앞으로 밀고 나온다',
         'def': '적이 방패를 세우고 진을 굳힌다',
-        'fln': '적 기병이 측면으로 돌기 시작했다',
+        'fln': '적 기병이 측면으로 크게 돈다',
         'fir': '적 후방에 화공 물자가 쌓인다'
+      };
+      // 단서가 가리키는 명령 배지
+      const clueBadge = {
+        'adv': '⚔️ 진격 조짐',
+        'def': '🛡️ 버티기 조짐',
+        'fln': '🐎 측면 조짐',
+        'fir': '🔥 화계 조짐'
       };
 
       let state = {
@@ -1298,9 +1301,16 @@
             'fln': '적 기병대가 고립되었다 → 측면은 나오지 않는다',
             'fir': '적 화공 물자가 바닥났다 → 화계는 나오지 않는다'
           };
+          let exclusionBadge = {
+            'adv': '⚔️ 진격 배제',
+            'def': '🛡️ 버티기 배제',
+            'fln': '🐎 측면 배제',
+            'fir': '🔥 화계 배제'
+          };
           state.currentClues.push({
             cmd: zeroCard,
             text: exclusionTexts[zeroCard],
+            badge: exclusionBadge[zeroCard],
             isReal: true,
             isExclusion: true,
             scouted: true // 공개 정보이므로 기본 정찰된 상태
@@ -1314,6 +1324,7 @@
           state.currentClues.push({
             cmd: hintedCmd,
             text: clueTexts[hintedCmd],
+            badge: clueBadge[hintedCmd],
             isReal: isReal,
             scouted: false
           });
@@ -1329,6 +1340,7 @@
             state.currentClues.push({
               cmd: hintedCmd,
               text: clueTexts[hintedCmd],
+              badge: clueBadge[hintedCmd],
               isReal: isReal,
               scouted: false
             });
@@ -1457,8 +1469,9 @@
           }
           clueHtml += `
             <div class="clue-item ${itemClass}">
-              <span>"${c.text}"</span>
-              <span style="font-size:0.7rem; font-weight:700; white-space:nowrap; margin-left:6px;">${statusText}</span>
+              <span style="flex-shrink:0; font-size:0.66rem; font-weight:800; color:var(--accent); background:rgba(244,162,97,0.16); border-radius:4px; padding:1px 5px; margin-right:6px; white-space:nowrap;">${c.badge || ''}</span>
+              <span style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">"${c.text}"</span>
+              <span style="font-size:0.68rem; font-weight:700; white-space:nowrap; margin-left:6px; flex-shrink:0;">${statusText}</span>
             </div>
           `;
         });
