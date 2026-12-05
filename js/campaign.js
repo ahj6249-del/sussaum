@@ -1293,7 +1293,7 @@ function cpbRender() {
   document.getElementById('cpb-round').innerText = `${CP_CITY[cb.target].name} · ${cb.round + 1}/${CP_MAX_ROUNDS}R`;
   document.getElementById('cpb-wall').innerText = `🧱 ${Math.round(t.wall)} (${cb.attack ? '적' : '아군'} 피해 -${Math.round((1 - cpWallMul(t.wall)) * 100)}%)`;
   document.getElementById('cpb-combo').innerText = cb.combo;
-  const cards = c => CMDS.map(k => `<span>${cmdIcons[k]}${c[k]}</span>`).join(' ');
+  const cards = c => CMDS.map(k => `<span class="pxcount">${pxIconSVG(k, 14)}${c[k]}</span>`).join(' ');
   document.getElementById('cpb-cards').innerHTML =
     `<div><b>내 카드</b> ${cards(cb.pCards)}</div><div><b>적 카드</b> ${cards(cb.eCards)}</div>`;
   const cl = cb.clue;
@@ -1355,7 +1355,15 @@ function cpbChoice(pCmd) {
   cpbLog(`${cb.round}R ${cmdIcons[pCmd]} vs ${cmdIcons[eCmd]} — ${title} (적 -${eLoss}, 아군 -${pLoss})${res.notes}`);
   showRoundPopup(`<span style="color:${color}">${title}</span>`, desc, pCmd, eCmd);
   cpbRender();
+  if (eLoss > pLoss) cpbHit('foe'); else if (pLoss > eLoss) cpbHit('me');
   setTimeout(cpbAfterRound, 1300);
+}
+
+// 피해를 더 크게 입은 쪽 캐릭터가 흔들린다
+function cpbHit(side) {
+  const el = document.querySelector(`.cpb-side.${side} .cpb-chibi`);
+  if (!el) return;
+  el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
 }
 
 function cpbAfterRound() {

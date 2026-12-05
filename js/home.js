@@ -30,6 +30,16 @@ function renderHome() {
     </button>
   `).join('');
 
+  // 해금한 장수들이 메인 화면에서 통통 뛰어다닌다
+  const parade = document.getElementById('home-parade');
+  if (parade) {
+    const ids = ALL_GENERALS.filter(isGeneralUnlocked).map(g => g.id).concat(['caocao', 'liubei', 'sunce']).slice(0, 7);
+    parade.innerHTML = ids.map((id, i) => {
+      const g = ALL_GENERALS.find(x => x.id === id) || (typeof CPG !== 'undefined' && CPG[id]) || { id };
+      return `<span class="parade-unit" style="animation-delay:${i * 0.13}s">${chibiSVG(Object.assign({ ruler: ['caocao', 'liubei', 'sunce'].includes(id) }, g), 52)}</span>`;
+    }).join('');
+  }
+
   const total = ALL_GENERALS.length;
   const have = ALL_GENERALS.filter(isGeneralUnlocked).length;
   document.getElementById('home-codex-count').innerText = `${have}/${total}`;

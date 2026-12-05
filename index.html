@@ -7,6 +7,7 @@
     <link rel="icon" href="data:," />
     <title>수싸움: 삼국전략</title>
     <!-- Verified & Built: 2026-12-03 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css" />
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
@@ -14,8 +15,9 @@
       <!-- 0. 메인 화면 (모드 선택) -->
       <div id="screen-home" class="screen active">
         <div class="home-hero">
-          <div class="game-logo">⚔️ 수싸움</div>
+          <div class="game-logo"><i class="pxi big" data-px="adv"></i> 수싸움</div>
           <div class="game-subtitle">삼국 전략 심리전</div>
+          <div class="home-parade" id="home-parade"></div>
         </div>
 
         <div class="home-modes" id="home-modes"></div>
@@ -159,7 +161,7 @@
 
           <div class="matchup-flow-bar" id="matchup-bar-bottom" style="cursor:pointer; flex-shrink:0;" onclick="openModal('overlay-matchup')">
             <span style="font-weight:700; color:var(--accent);">상성</span>
-            <span class="mf-chain">⚔️<b>›</b>🛡️<b>›</b>🐎<b>›</b>🔥<b>›</b>⚔️</span>
+            <span class="mf-chain"><i class="pxi" data-px="adv"></i><b>›</b><i class="pxi" data-px="def"></i><b>›</b><i class="pxi" data-px="fln"></i><b>›</b><i class="pxi" data-px="fir"></i><b>›</b><i class="pxi" data-px="adv"></i></span>
             <span class="mf-hint">눌러서 보기</span>
           </div>
 
@@ -177,20 +179,20 @@
           </div>
           <div class="command-grid" id="command-buttons">
             <button class="cmd-btn" id="btn-adv" onclick="playerChoice('adv')">
-              <span class="cmd-main">⚔️ 진격 <span class="cost">2</span></span>
-              <span class="cmd-rel"><i class="w">승</i>🛡️ <i class="l">패</i>🔥 <i class="c">교</i>🐎</span>
+              <span class="cmd-main"><i class="pxi" data-px="adv"></i> 진격 <span class="cost">2</span></span>
+              <span class="cmd-rel"><i class="w">승</i><i class="pxi" data-px="def"></i> <i class="l">패</i><i class="pxi" data-px="fir"></i> <i class="c">교</i><i class="pxi" data-px="fln"></i></span>
             </button>
             <button class="cmd-btn" id="btn-def" onclick="playerChoice('def')">
-              <span class="cmd-main">🛡️ 버티기 <span class="cost">2</span></span>
-              <span class="cmd-rel"><i class="w">승</i>🐎 <i class="l">패</i>⚔️ <i class="c">교</i>🔥</span>
+              <span class="cmd-main"><i class="pxi" data-px="def"></i> 버티기 <span class="cost">2</span></span>
+              <span class="cmd-rel"><i class="w">승</i><i class="pxi" data-px="fln"></i> <i class="l">패</i><i class="pxi" data-px="adv"></i> <i class="c">교</i><i class="pxi" data-px="fir"></i></span>
             </button>
             <button class="cmd-btn" id="btn-fln" onclick="playerChoice('fln')">
-              <span class="cmd-main">🐎 측면 <span class="cost">2</span></span>
-              <span class="cmd-rel"><i class="w">승</i>🔥 <i class="l">패</i>🛡️ <i class="c">교</i>⚔️</span>
+              <span class="cmd-main"><i class="pxi" data-px="fln"></i> 측면 <span class="cost">2</span></span>
+              <span class="cmd-rel"><i class="w">승</i><i class="pxi" data-px="fir"></i> <i class="l">패</i><i class="pxi" data-px="def"></i> <i class="c">교</i><i class="pxi" data-px="adv"></i></span>
             </button>
             <button class="cmd-btn" id="btn-fir" onclick="playerChoice('fir')">
-              <span class="cmd-main">🔥 화계 <span class="cost">2</span></span>
-              <span class="cmd-rel"><i class="w">승</i>⚔️ <i class="l">패</i>🐎 <i class="c">교</i>🛡️</span>
+              <span class="cmd-main"><i class="pxi" data-px="fir"></i> 화계 <span class="cost">2</span></span>
+              <span class="cmd-rel"><i class="w">승</i><i class="pxi" data-px="adv"></i> <i class="l">패</i><i class="pxi" data-px="fln"></i> <i class="c">교</i><i class="pxi" data-px="def"></i></span>
             </button>
           </div>
         </div>
@@ -286,27 +288,27 @@
         </div>
         <div class="matchup-flow-bar" style="cursor:pointer;" onclick="openModal('overlay-matchup')">
           <span style="font-weight:700; color:var(--accent);">상성</span>
-          <span class="mf-chain">⚔️<b>›</b>🛡️<b>›</b>🐎<b>›</b>🔥<b>›</b>⚔️</span>
+          <span class="mf-chain"><i class="pxi" data-px="adv"></i><b>›</b><i class="pxi" data-px="def"></i><b>›</b><i class="pxi" data-px="fln"></i><b>›</b><i class="pxi" data-px="fir"></i><b>›</b><i class="pxi" data-px="adv"></i></span>
           <span class="mf-hint">눌러서 보기</span>
         </div>
         <div class="battle-log cpb-log" id="cpb-log"></div>
         <div class="command-section-fixed">
           <div class="command-grid">
             <button class="cmd-btn" id="cpb-adv" onclick="cpbChoice('adv')">
-              <span class="cmd-main">⚔️ 진격 <span class="cost">2</span></span>
-              <span class="cmd-rel"><i class="w">승</i>🛡️ <i class="l">패</i>🔥 <i class="c">교</i>🐎</span>
+              <span class="cmd-main"><i class="pxi" data-px="adv"></i> 진격 <span class="cost">2</span></span>
+              <span class="cmd-rel"><i class="w">승</i><i class="pxi" data-px="def"></i> <i class="l">패</i><i class="pxi" data-px="fir"></i> <i class="c">교</i><i class="pxi" data-px="fln"></i></span>
             </button>
             <button class="cmd-btn" id="cpb-def" onclick="cpbChoice('def')">
-              <span class="cmd-main">🛡️ 버티기 <span class="cost">2</span></span>
-              <span class="cmd-rel"><i class="w">승</i>🐎 <i class="l">패</i>⚔️ <i class="c">교</i>🔥</span>
+              <span class="cmd-main"><i class="pxi" data-px="def"></i> 버티기 <span class="cost">2</span></span>
+              <span class="cmd-rel"><i class="w">승</i><i class="pxi" data-px="fln"></i> <i class="l">패</i><i class="pxi" data-px="adv"></i> <i class="c">교</i><i class="pxi" data-px="fir"></i></span>
             </button>
             <button class="cmd-btn" id="cpb-fln" onclick="cpbChoice('fln')">
-              <span class="cmd-main">🐎 측면 <span class="cost">2</span></span>
-              <span class="cmd-rel"><i class="w">승</i>🔥 <i class="l">패</i>🛡️ <i class="c">교</i>⚔️</span>
+              <span class="cmd-main"><i class="pxi" data-px="fln"></i> 측면 <span class="cost">2</span></span>
+              <span class="cmd-rel"><i class="w">승</i><i class="pxi" data-px="fir"></i> <i class="l">패</i><i class="pxi" data-px="def"></i> <i class="c">교</i><i class="pxi" data-px="adv"></i></span>
             </button>
             <button class="cmd-btn" id="cpb-fir" onclick="cpbChoice('fir')">
-              <span class="cmd-main">🔥 화계 <span class="cost">2</span></span>
-              <span class="cmd-rel"><i class="w">승</i>⚔️ <i class="l">패</i>🐎 <i class="c">교</i>🛡️</span>
+              <span class="cmd-main"><i class="pxi" data-px="fir"></i> 화계 <span class="cost">2</span></span>
+              <span class="cmd-rel"><i class="w">승</i><i class="pxi" data-px="adv"></i> <i class="l">패</i><i class="pxi" data-px="fln"></i> <i class="c">교</i><i class="pxi" data-px="def"></i></span>
             </button>
           </div>
           <div class="cpb-extra">
@@ -433,15 +435,15 @@
               <path d="M78.8,158.3 A62,62 0 0 1 41.7,121.2" fill="none" stroke="#f4a261" stroke-width="2.4" marker-end="url(#ah)"/>
               <path d="M41.7,78.8 A62,62 0 0 1 78.8,41.7" fill="none" stroke="#f4a261" stroke-width="2.4" marker-end="url(#ah)"/>
             </svg>
-            <div class="ring-node n-top"><span class="rn-icon">⚔️</span><span class="rn-name">진격</span></div>
-            <div class="ring-node n-right"><span class="rn-icon">🛡️</span><span class="rn-name">버티기</span></div>
-            <div class="ring-node n-bottom"><span class="rn-icon">🐎</span><span class="rn-name">측면</span></div>
-            <div class="ring-node n-left"><span class="rn-icon">🔥</span><span class="rn-name">화계</span></div>
+            <div class="ring-node n-top"><span class="rn-icon"><i class="pxi" data-px="adv"></i></span><span class="rn-name">진격</span></div>
+            <div class="ring-node n-right"><span class="rn-icon"><i class="pxi" data-px="def"></i></span><span class="rn-name">버티기</span></div>
+            <div class="ring-node n-bottom"><span class="rn-icon"><i class="pxi" data-px="fln"></i></span><span class="rn-name">측면</span></div>
+            <div class="ring-node n-left"><span class="rn-icon"><i class="pxi" data-px="fir"></i></span><span class="rn-name">화계</span></div>
             <div class="ring-center">이기는<br>방향</div>
           </div>
 
           <div style="text-align:left; font-size:0.78rem; line-height:1.7; margin-top:10px;">
-            <div>⚔️ 진격 → 🛡️ 버티기 → 🐎 측면 → 🔥 화계 → ⚔️ 진격</div>
+            <div><i class="pxi" data-px="adv"></i> 진격 → <i class="pxi" data-px="def"></i> 버티기 → <i class="pxi" data-px="fln"></i> 측면 → <i class="pxi" data-px="fir"></i> 화계 → <i class="pxi" data-px="adv"></i> 진격</div>
             <div style="color:#9aa5b1; font-size:0.72rem; margin-top:2px;">점선으로 이어진 조합(진격↔측면, 버티기↔화계)은 교착 — 양쪽 모두 소량 피해</div>
             <div style="color:var(--text-dim); font-size:0.72rem; margin-top:4px;">같은 명령이면 장수 공격력 대결, 그것도 같으면 무승부</div>
           </div>

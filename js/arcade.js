@@ -333,13 +333,13 @@ function updateUI() {
   document.getElementById('ui-player-momentum').innerHTML = `
     <div style="font-size:0.72rem; font-weight:700; margin-bottom:2px;">⚔️ 내 카드 현황</div>
     <div style="display:flex; gap:6px; font-size:0.75rem;">
-      <span>⚔️진:${pCards.adv}</span> <span>🛡️버:${pCards.def}</span> <span>🐎측:${pCards.fln}</span> <span>🔥화:${pCards.fir}</span>
+      ${['adv','def','fln','fir'].map(k => `<span class="pxcount">${pxIconSVG(k, 14)}${pCards[k]}</span>`).join(' ')}
     </div>
   `;
   document.getElementById('ui-enemy-momentum').innerHTML = `
     <div style="font-size:0.72rem; font-weight:700; margin-bottom:2px;">🛡️ 적 카드 현황</div>
     <div style="display:flex; gap:6px; font-size:0.75rem;">
-      <span>⚔️:${eCards.adv}</span> <span>🛡️:${eCards.def}</span> <span>🐎:${eCards.fln}</span> <span>🔥:${eCards.fir}</span>
+      ${['adv','def','fln','fir'].map(k => `<span class="pxcount">${pxIconSVG(k, 14)}${eCards[k]}</span>`).join(' ')}
     </div>
   `;
 
@@ -925,9 +925,9 @@ function showRoundPopup(title, desc, pCmd, eCmd) {
   document.getElementById('round-winner-title').innerHTML = title;
   document.getElementById('round-detail-desc').innerHTML = desc;
 
-  document.getElementById('round-p-icon').innerText = cmdIcons[pCmd] || '⚔️';
+  document.getElementById('round-p-icon').innerHTML = pxIconSVG(pCmd, 40) || (cmdIcons[pCmd] || '⚔️');
   document.getElementById('round-p-label').innerText = cmdNames[pCmd] || pCmd;
-  document.getElementById('round-e-icon').innerText = cmdIcons[eCmd] || '🔥';
+  document.getElementById('round-e-icon').innerHTML = pxIconSVG(eCmd, 40) || (cmdIcons[eCmd] || '🔥');
   document.getElementById('round-e-label').innerText = cmdNames[eCmd] || eCmd;
 
   openModal('overlay-round');

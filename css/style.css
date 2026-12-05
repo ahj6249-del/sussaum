@@ -775,3 +775,88 @@
 .cpd-btns .cmd-btn { min-height: 48px; }
 .cpd-log { font-size: 0.72rem; color: var(--text-dim); line-height: 1.45; margin-top: 8px; max-height: 110px; overflow-y: auto; text-align: left; }
 .chibi.pixel { image-rendering: pixelated; }
+
+/* =====================================================================
+   도트(픽셀) 테마 — 위의 스타일을 덮어쓴다
+   각진 모서리, 굵은 검은 테두리, 딱 떨어지는 그림자, 픽셀 글꼴
+   ===================================================================== */
+:root {
+  --font: 'Galmuri11', 'Galmuri9', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --px-line: #000;
+  --px-shadow: 3px 3px 0 #000;
+}
+body, button, input { font-family: var(--font); }
+#app { border: 3px solid #000; }
+@media (min-width: 481px) { #app { border-radius: 0; box-shadow: 6px 6px 0 #000, 0 0 40px rgba(0,0,0,0.8); } }
+#app *:not(svg):not(svg *) { border-radius: 0 !important; }
+.overlay { backdrop-filter: none; background: rgba(5, 5, 12, 0.82); }
+
+/* 제목 */
+.game-logo { text-shadow: 3px 3px 0 #000, -1px -1px 0 #000; letter-spacing: 0; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.game-subtitle { letter-spacing: 0; }
+.pxi { display: inline-flex; vertical-align: -3px; font-style: normal; }
+.pxi svg, .pxicon { image-rendering: pixelated; }
+
+/* 버튼 */
+.btn {
+  background: #e63946; border: 2px solid #000; box-shadow: inset -3px -3px 0 rgba(0,0,0,0.35), inset 3px 3px 0 rgba(255,255,255,0.25), var(--px-shadow);
+  letter-spacing: 0; transition: none;
+}
+.btn.secondary { background: #2a2e44; border: 2px solid #000; box-shadow: inset -3px -3px 0 rgba(0,0,0,0.35), inset 3px 3px 0 rgba(255,255,255,0.1), var(--px-shadow); }
+.btn:active, .cmd-btn:active:not(:disabled), .cp-cmd:active:not(:disabled), .mode-card:active, .cp-fac-card:active, .cp-pick-item:active {
+  transform: translate(2px, 2px) !important; box-shadow: 1px 1px 0 #000 !important;
+}
+
+/* 판·카드류 */
+.mode-card, .popup-box, .combatant-card, .general-mini-card, .cmd-btn, .cp-cmd, .stat-badge,
+.cp-pick-item, .codex-card, .clue-panel, .battle-log, .cpb-side, .title-gen-card, .meta-box, .momentum-box,
+.cp-gen-row, .cp-report-line, .cp-city-stats span, .cpb-cards, .matchup-flow-bar, .round-cmd-box, .general-shop-card, .cp-map-tools button {
+  border: 2px solid #000 !important;
+  box-shadow: var(--px-shadow);
+}
+.popup-box { box-shadow: 5px 5px 0 #000; background: #1b1e2e; }
+.mode-card:not(.soon) { box-shadow: var(--px-shadow); border-color: #000 !important; background: #23273a; }
+.cp-fac-card { border: 2px solid #000; border-left-width: 8px; box-shadow: var(--px-shadow); background: #1f2335; }
+.cmd-btn, .cp-cmd { background: #23273a; transition: none; }
+.cp-cmd.atk { background: #5a1e26; }
+.cmd-btn:hover:not(:disabled), .cp-cmd:hover:not(:disabled) { background: #2d3350; }
+.stat-badge { box-shadow: 2px 2px 0 #000; background: #23273a; }
+.cp-gen-row, .cp-report-line, .cp-city-stats span { box-shadow: 2px 2px 0 #000; background: #1f2335; }
+.top-bar { border-bottom: 3px solid #000; background: #14172a; }
+.cp-tag, .cp-owner, .cp-diff, .gen-tag, .soon-tag { border: 1px solid #000; }
+
+/* 체력바: 칸이 나뉜 도트 바 */
+.hp-bar-container { background: #0b0c14; border: 2px solid #000; box-sizing: content-box; }
+.hp-bar { transition: width 0.25s steps(5); background-image: repeating-linear-gradient(90deg, transparent 0 6px, rgba(0,0,0,0.35) 6px 8px) !important; }
+#player-card .hp-bar, .cpb-side.me .hp-bar, .cpd-hp-p { background-color: #2fbfa8; }
+#enemy-card .hp-bar, .cpb-side.foe .hp-bar, .cpd-hp-e { background-color: #ef4b5b; }
+
+/* 지도 */
+.cp-map-wrap {
+  background-color: #1d3324;
+  background-image:
+    linear-gradient(rgba(0,0,0,0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,0,0,0.12) 1px, transparent 1px);
+  background-size: 12px 12px;
+  border-bottom: 3px solid #000;
+}
+.cp-road { stroke: rgba(230, 210, 160, 0.45); stroke-width: 2; stroke-dasharray: 2 2; shape-rendering: crispEdges; }
+.cp-road.hl { stroke: #f4a261; stroke-width: 2.6; }
+.cp-sel-ring { fill: rgba(250, 204, 21, 0.18); stroke: #facc15; stroke-width: 2; stroke-dasharray: 3 2; }
+.cp-city-label, .cp-city-sold { font-family: var(--font); }
+
+/* 도트 캐릭터 움직임 */
+@keyframes pxbob { 0% { transform: translateY(0); } 50% { transform: translateY(-2px); } 100% { transform: translateY(0); } }
+@keyframes pxhop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes pxhit { 0% { transform: translateX(0); filter: none; } 20% { transform: translateX(-4px); filter: brightness(2.2) saturate(0); }
+  40% { transform: translateX(4px); } 60% { transform: translateX(-3px); filter: brightness(2) saturate(0); } 80% { transform: translateX(2px); } 100% { transform: translateX(0); filter: none; } }
+.cpb-chibi > .chibi, .gm-chibi .chibi, .cpd-side .chibi, .tgc-chibi .chibi { animation: pxbob 0.8s steps(2) infinite; }
+.cpb-chibi.hit > .chibi { animation: pxhit 0.45s steps(5); }
+.home-parade { display: flex; justify-content: center; gap: 2px; margin-top: 14px; min-height: 56px; }
+.parade-unit { display: inline-block; animation: pxhop 0.7s steps(3) infinite; }
+.pxcount { display: inline-flex; align-items: center; gap: 1px; margin-left: 4px; }
+.round-cmd-icon { display: flex; justify-content: center; }
+.ring-node .rn-icon { display: flex; justify-content: center; }
+.cmd-rel .pxi svg { width: 13px; height: 13px; }
+.cmd-main .pxi svg { width: 20px; height: 20px; }
+.round-cmd-icon .pxicon { width: 40px; height: 40px; }

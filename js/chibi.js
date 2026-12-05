@@ -334,3 +334,64 @@ function chibiSVG(g, size) {
   pxOutline(cv.grid, PX_INK);
   return pxToSVG(cv.grid, size || 48, true);
 }
+
+// =====================================================================
+// 도트 아이콘 (16×16) — 명령 4종
+// =====================================================================
+const PX_ICONS = {
+  adv: { pal: { w: '#e5e7eb', g: '#facc15', b: '#7c4a1e', y: '#fde68a' }, rows: [
+    '.............ww.', '............www.', '...........www..', '..........www...',
+    '.........www....', '........www.....', '.......www......', '..g...www.......',
+    '..gg.www........', '...ggww.........', '....gg..........', '...bbgg.........',
+    '..bb..gg........', '.bb.............', 'yb..............', '................'] },
+  def: { pal: { w: '#e5e7eb', s: '#2563eb', y: '#facc15' }, rows: [
+    '................', '..wwwwwwwwwwww..', '..wssssssssssw..', '..wssssyyssssw..',
+    '..wsssyyyysssw..', '..wssyyyyyyssw..', '..wsssyyyysssw..', '..wssssyyssssw..',
+    '..wssssssssssw..', '...wssssssssw...', '...wssssssssw...', '....wssssssw....',
+    '.....wssssw.....', '......wssw......', '.......ww.......', '................'] },
+  fln: { pal: { b: '#b7703a', m: '#4a2a12', k: '#111111', r: '#dc2626', n: '#5a3418' }, rows: [
+    '................', '.....b.b........', '.....bbbb.......', '....bbbbbbm.....',
+    '...bbkbbbbmm....', '..bbbbbbbbbmm...', '.bbbbbbbbbbbmm..', '.bbb..bbbbbbbmm.',
+    '.nb....bbbbbbbm.', '........bbbbbbm.', '........bbbbbbb.', '.......bbbbbbbb.',
+    '.......bbbbbbbb.', '......rrrrrrrrr.', '......bbbbbbbbb.', '................'] },
+  fir: { pal: { r: '#dc2626', o: '#f97316', y: '#facc15', w: '#fff7cc' }, rows: [
+    '........r.......', '.......rr.......', '.......rrr......', '......rrorr.....',
+    '.....rroorr..r..', '.r...rroorrr.rr.', '.rr.rrooyoorrrr.', '.rrrrroyyoorrrr.',
+    '..rrrooyyyoorrr.', '..rrooyyyyyoorr.', '..rrooyywyyoor..', '...roooywwyoor..',
+    '...rrooyyyyorr..', '....rrooooorr...', '.....rrrrrrr....', '................'] }
+};
+function pxIconSVG(kind, size) {
+  const ic = PX_ICONS[kind];
+  if (!ic) return '';
+  const N = 16;
+  const grid = ic.rows.map(r => [...r].map(ch => ic.pal[ch] || null));
+  // 외곽선
+  const add = [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (grid[y][x]) continue;
+    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => grid[y + dy] && grid[y + dy][x + dx])) add.push([x, y]);
+  }
+  add.forEach(([x, y]) => { grid[y][x] = PX_INK; });
+  let out = '';
+  grid.forEach((row, y) => {
+    let x = 0;
+    while (x < N) {
+      const c = row[x];
+      if (!c) { x++; continue; }
+      let w = 1;
+      while (x + w < N && row[x + w] === c) w++;
+      out += `<rect x="${x}" y="${y}" width="${w}" height="1" fill="${c}"/>`;
+      x += w;
+    }
+  });
+  return `<svg class="pxicon" viewBox="0 0 16 16" width="${size || 18}" height="${size || 18}" shape-rendering="crispEdges" aria-hidden="true">${out}</svg>`;
+}
+// 화면의 <i class="pxi" data-px="adv"> 자리에 도트 아이콘을 채운다
+function pxFillIcons(root) {
+  (root || document).querySelectorAll('i.pxi[data-px]').forEach(el => {
+    if (el.dataset.done) return;
+    el.dataset.done = '1';
+    el.innerHTML = pxIconSVG(el.dataset.px, el.classList.contains('big') ? 40 : 18);
+  });
+}
+document.addEventListener('DOMContentLoaded', () => pxFillIcons());
