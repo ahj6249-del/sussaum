@@ -1621,7 +1621,11 @@
         { id: 'cardUp',  icon: '🃏', name: '예비 병력',   desc: '리필 시 각 명령 +1장 추가',      max: 2 },
         { id: 'critUp',  icon: '💥', name: '일기토 단련', desc: '장수 대결 피해 +30%',            max: 3 },
         { id: 'goldUp',  icon: '💰', name: '병참 확충',   desc: '웨이브 보상 골드 +40',             max: 4 },
-        { id: 'healUp',  icon: '🌿', name: '야전 의술',   desc: '웨이브 시작 회복량 +15%',        max: 3 }
+        { id: 'healUp',  icon: '🌿', name: '야전 의술',   desc: '웨이브 시작 회복량 +15%',        max: 3 },
+        // 만렙 이후에도 계속 고를 수 있는 반복 강화 (총 만렙 32 이후 대비)
+        { id: 'atkEnd',  icon: '🗡️', name: '무한 공세',   desc: '명령 승리 피해 +8% (무제한)',     max: Infinity },
+        { id: 'hpEnd',   icon: '💗', name: '무한 군세',   desc: '최대 체력 +15, 즉시 회복 (무제한)', max: Infinity },
+        { id: 'critEnd', icon: '⚡', name: '무한 일기토', desc: '장수 대결 피해 +12% (무제한)',    max: Infinity }
       ];
 
       function perkLevel(id) {
@@ -1636,6 +1640,11 @@
           let i = Math.floor(Math.random() * pool.length);
           picks.push(pool.splice(i, 1)[0]);
         }
+        if (picks.length === 0) {
+          // 안전장치: 고를 강화가 없으면 팝업을 건너뛰고 바로 정비 화면으로
+          finishWaveWithoutPerk();
+          return;
+        }
         let box = document.getElementById('perk-choices');
         box.innerHTML = picks.map(p => `
           <button class="perk-card" onclick="choosePerk('${p.id}')">
@@ -1643,11 +1652,28 @@
             <span>
               <div class="perk-name">${p.name}</div>
               <div class="perk-desc">${p.desc}</div>
-              <div class="perk-stack">${perkLevel(p.id)} / ${p.max} 보유</div>
+              <div class="perk-stack">${p.max === Infinity ? `누적 ${perkLevel(p.id)}회` : `${perkLevel(p.id)} / ${p.max} 보유`}</div>
             </span>
           </button>
         `).join('');
         openModal('overlay-perk');
+      }
+
+      // 강화 없이 웨이브 보상만 정산하고 정비 화면으로 (후보 0개일 때)
+      function finishWaveWithoutPerk() {
+        let goldReward = (state.pendingGold || 0) + perkLevel('goldUp') * 40;
+        state.pendingGold = 0;
+        state.gold += goldReward;
+        state.score += state.wave * 350 + goldReward;
+        addLog(`💰 웨이브 보상 +${goldReward}G (고를 강화 없음)`);
+        buildPerkRow();
+        updateUI();
+        document.getElementById('shop-wave-title').innerText = `${state.wave}웨이브 돌파! (+${goldReward}G, 정찰 토큰 1 회복)`;
+        document.getElementById('shop-gold').innerText = state.gold;
+        buildShopUI();
+        buildGeneralShopUI();
+        showScreen('screen-shop');
+        saveHighScore();
       }
 
       function choosePerk(id) {
@@ -1658,6 +1684,9 @@
         if (id === 'hpUp') {
           state.player.maxHp += 25;
           state.player.hp = Math.min(state.player.maxHp, state.player.hp + 25);
+        } else if (id === 'hpEnd') {
+          state.player.maxHp += 15;
+          state.player.hp = Math.min(state.player.maxHp, state.player.hp + 15);
         } else if (id === 'scoutUp') {
           state.scoutTokens = Math.min(8, state.scoutTokens + 2);
         } else if (id === 'shieldUp') {
@@ -1856,7 +1885,7 @@
           let baseDmg = pAtkVal * 1.2 * consecutiveMultiplier;
           if (pCmd === 'fir' && state.items.fireScroll > 0) baseDmg *= 1.35;
           // 강화: 공세 강화 / 예측 훈련(순환 상성 4종일수록 강함)
-          baseDmg *= (1 + perkLevel('atkUp') * 0.18);
+          baseDmg *= (1 + perkLevel('atkUp') * 0.18 + perkLevel('atkEnd') * 0.08);
           let cycleRank = { adv: 1, def: 2, fln: 3, fir: 4 }[pCmd] || 1;
           baseDmg *= (1 + perkLevel('sigUp') * 0.06 * cycleRank);
 
@@ -2001,7 +2030,7 @@
             }
           } else if (pAtkVal > eAtkVal) {
             roundWinner = 'player';
-            eDmg = Math.round(((pAtkVal - eAtkVal) * 1.5 * consecutiveMultiplier + 15) * (1 + perkLevel('critUp') * 0.30));
+            eDmg = Math.round(((pAtkVal - eAtkVal) * 1.5 * consecutiveMultiplier + 15) * (1 + perkLevel('critUp') * 0.30 + perkLevel('critEnd') * 0.12));
             state.enemy.hp -= eDmg;
 
             roundTitle = "⚔️ 장수 공격력 대결 승리!";
