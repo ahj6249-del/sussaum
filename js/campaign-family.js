@@ -4,11 +4,11 @@
 //   💍 구혼: 같은 성에 있는 친밀 높은 이성 장수에게 청혼 (행동력 1, 금 100)
 //   👶 출산: 부부가 같은 성에 있으면 매달 아이가 생길 수 있다 (이름은 내가 고른다)
 //   🧸 육아: 아이에게 무예·병법·학문을 가르친다 (행동력 1). 가르친 만큼 커서 강해진다
-//   🎓 성인: 아이는 약 3년(36턴)이면 장수가 되어 부모 세력에 들어온다 (일족: 충성 100)
-// 다른 장수 부부(조조·변씨 등)도 아이를 낳고, 그 아이들도 자라서 장수가 된다.
+//   🎓 성인: 아이는 15세가 되면 장수가 되어 부모 세력에 들어온다 (일족: 충성 100)
+// 명단에 있는 역사 속 자식(조비·관흥 등)은 15세가 되는 해에 나타난다. 내 자식이면 미리 가르칠 수 있다.
 // =====================================================================
 
-const CP_GROW = 2.8;          // 한 달에 자라는 정도 (100 이면 성인) → 약 36개월
+const CP_GROW = 100 / 180;    // 한 달에 자라는 정도 (100 이면 15세 성인) → 180개월
 const CP_MAX_KIDS = 6;        // 한 부부가 낳는 아이 수 한도
 const CP_EDU_CAP = { atk: 12, def: 6, int: 25 };
 const CP_EDU_NAMES = { atk: '🗡️ 무예', def: '🛡️ 병법', int: '📚 학문' };
@@ -24,7 +24,14 @@ function cpKidsOf(id) { return (cp.kids || []).filter(k => k.father === id || k.
 function cpAllKidsOf(id) {
   // 아직 어린 아이 + 다 커서 장수가 된 아이
   return [...new Set(Object.keys(cp.extraGens || {}).filter(x => cp.extraGens[x].father === id || cp.extraGens[x].mother === id)
-    .concat(CP_START_KIDS.filter(k => (k[2] === id || k[3] === id) && cp.gens[k[0]]).map(k => k[0])))];
+    .concat(CP_KIDS_OF[id] || []))];
+}
+// 아직 15세가 안 된 역사 속 자식 (가르칠 수 있다)
+function cpYoungRosterKids(id) {
+  cp.rkidEdu = cp.rkidEdu || {};
+  return (CP_KIDS_OF[id] || []).filter(x => !cp.gens[x] && !(cp.dead || {})[x] && CPG[x].born <= cp.year && CPG[x].born + 15 > cp.year)
+    .map(x => ({ id: x, name: CPG[x].name, female: CPG[x].female, rid: true, born: CPG[x].born,
+      edu: cp.rkidEdu[x] = cp.rkidEdu[x] || { atk: 0, def: 0, int: 0 }, fac: cpMyGen().faction }));
 }
 function cpSurname(id) {
   const n = CPG[id].name;
@@ -34,25 +41,18 @@ function cpSurname(id) {
 function cpKidChibi(k, size) {
   return `<span class="cp-kid">${chibiSVG({ id: k.id, kid: true, female: k.female, color: k.fac ? cpFacColor(k.fac) : '#a8a29e' }, Math.round(size * 0.8))}</span>`;
 }
-function cpKidAge(k) { return Math.min(15, Math.floor(k.grow * 15 / 100)); }
+function cpKidAge(k) { return k.rid ? cp.year - k.born : Math.min(15, Math.floor(k.grow * 15 / 100)); }
 
 // 새 게임: 처음부터 부부인 사람과 어린 아이들
 function cpFamilyInit(s, migrate) {
   s.kids = [];
   s.extraGens = s.extraGens || {};
   s.kidSeq = s.kidSeq || 0;
-  CP_COUPLES.forEach(([h, w]) => {
-    if (s.gens[h] && s.gens[w] && !s.gens[h].spouse && !s.gens[w].spouse) { s.gens[h].spouse = w; s.gens[w].spouse = h; }
+  CP_COUPLE_NAMES.forEach(([hn, wn, y]) => {
+    const h = CP_NAME_ID[hn], w = CP_NAME_ID[wn];
+    if (y <= s.year && s.gens[h] && s.gens[w] && !s.gens[h].spouse && !s.gens[w].spouse) { s.gens[h].spouse = w; s.gens[w].spouse = h; }
   });
-  if (migrate) return;
-  CP_START_KIDS.forEach(([id, name, father, mother, born, female, stats]) => {
-    const fg = s.gens[father];
-    s.kids.push({
-      id, name, father, mother, female, fixed: stats,
-      grow: cpClamp(Math.round((195 - born) * 100 / 15), 0, 95),
-      edu: { atk: 0, def: 0, int: 0 }, fac: fg ? fg.faction : null
-    });
-  });
+  void migrate;
 }
 
 // 저장에서 장수가 된 아이들 되살리기
@@ -134,8 +134,8 @@ function cpWed(a, b) {
 // =====================================================================
 function cpShowFamily() {
   const pid = cp.pid, sp = cpSpouse(pid);
-  const kids = cpKidsOf(pid);
-  const grown = cpAllKidsOf(pid).filter(x => CPG[x]);
+  const kids = cpKidsOf(pid).concat(cpYoungRosterKids(pid));
+  const grown = cpAllKidsOf(pid).filter(x => cp.gens[x]);
   const items = [];
   if (sp) items.push({
     html: `${cpChibi(sp, 36)}<span class="cp-pi-main">💍 ${CPG[sp].name} <small>${cpAge(sp)}세</small></span><span class="cp-pi-side">📍 ${CP_CITY[cp.gens[sp].city].name}${cp.gens[sp].city === cpMyGen().city ? ' (함께 있음)' : ' (떨어져 있음)'}</span>`,
@@ -143,7 +143,7 @@ function cpShowFamily() {
   });
   kids.forEach(k => items.push({
     html: `${cpKidChibi(k, 36)}<span class="cp-pi-main">${k.female ? '👧' : '👦'} ${k.name} <small>${cpKidAge(k)}세</small></span>
-      <span class="cp-pi-side">성장 ${Math.floor(k.grow)}% · 무예 ${k.edu.atk} 병법 ${k.edu.def} 학문 ${k.edu.int}<br>🧸 눌러서 가르치기</span>`,
+      <span class="cp-pi-side">${15 - cpKidAge(k)}년 뒤 장수 · 무예 ${k.edu.atk} 병법 ${k.edu.def} 학문 ${k.edu.int}<br>🧸 눌러서 가르치기</span>`,
     fn: () => cpTeach(k)
   }));
   grown.forEach(x => items.push({
@@ -151,7 +151,7 @@ function cpShowFamily() {
     fn: () => cpSelectCity(cp.gens[x].city)
   }));
   const sub = sp
-    ? (kids.length || grown.length ? '아이는 약 3년이면 장수가 되어 우리 세력에 들어옵니다' : '같은 성에 함께 있으면 아이가 생길 수 있습니다')
+    ? (kids.length || grown.length ? '아이는 15세가 되면 장수가 되어 우리 세력에 들어옵니다' : '같은 성에 함께 있으면 아이가 생길 수 있습니다')
     : '아직 배우자가 없습니다. 친밀한 이성 장수에게 💍 구혼해 보세요';
   cpPicker(`👪 ${CPG[pid].name}의 가족 <small>(${cpAge(pid)}세)</small>`, sub, items);
 }
@@ -195,10 +195,11 @@ function cpFamilyMonthly() {
     const age = cpAge(mother);
     if (age < 15 || age > 42) continue;
     const mine = father === cp.pid || mother === cp.pid;
-    const n = cpKidsOf(father).filter(k => k.mother === mother).length + cpAllKidsOf(mother).filter(x => CPG[x]).length;
+    const n = cpKidsOf(father).filter(k => k.mother === mother).length + Object.keys(cp.extraGens || {}).filter(x => cp.extraGens[x].mother === mother).length;
     if (n >= CP_MAX_KIDS) continue;
     const together = mg.city === fg.city;
-    const p = mine ? (together ? 0.14 : 0.03) : (together ? 0.02 : 0);
+    if (!mine) continue;  // 다른 장수의 자식은 명단(역사)대로 나타난다
+    const p = together ? 0.14 : 0.03;
     if (Math.random() >= p) continue;
     const female = Math.random() < 0.45;
     const k = {

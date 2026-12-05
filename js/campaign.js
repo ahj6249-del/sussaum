@@ -26,23 +26,53 @@ const CP_KIN = {
 const CPG = {};       // 장수 능력치
 const CP_CITY = {};   // 성 이름·좌표
 const CP_ADJ = {};    // 이웃 성
+const CP_NAME_ID = {};  // 이름 → 장수 id
+const CP_KIDS_OF = {};  // 부모 id → 자식 id 들
 (function buildCampaignStatic() {
   const rulers = {};
   for (const k in CP_FACTIONS) rulers[CP_FACTIONS[k].ruler] = k;
-  CP_GENERALS_RAW.forEach(r => {
-    const [id, name, fac, city, atk, def, intel] = r;
+  const raw = {};
+  CP_GENERALS_RAW.forEach(r => { raw[r[1]] = r; });
+  const cities = CP_CITIES_RAW.map(r => r[0]);
+  const make = (id, name, kingdom, born, r) => {
     const ag = ALL_GENERALS.find(g => g.id === id);
+    let atk, def, intel;
+    if (r && (r[4] != null || ag)) {
+      atk = ag ? ag.atk : r[4]; def = ag ? ag.def : r[5]; intel = ag ? (CP_INT_OF[id] || 60) : r[6];
+    } else if (CP_RSTATS[name]) {
+      [atk, def, intel] = CP_RSTATS[name];
+    } else {
+      // 이름으로 정하는 무명 장수 능력치 (무관·문관·균형·평범)
+      const h = chibiHash(id + 's');
+      const t = h();
+      const R = (a, b) => a + Math.floor(h() * (b - a + 1));
+      if (t < 0.2) { atk = R(28, 38); def = R(13, 19); intel = R(20, 55); }
+      else if (t < 0.35) { atk = R(8, 18); def = R(10, 15); intel = R(66, 86); }
+      else if (t < 0.65) { atk = R(20, 31); def = R(13, 18); intel = R(45, 72); }
+      else { atk = R(15, 27); def = R(10, 15); intel = R(25, 55); }
+    }
+    const h2 = chibiHash(id + 'd')();
+    const died = Math.max(born + 18, CP_DIED[name] || born + 58 + Math.floor(h2 * 13));
+    const home = r ? r[3] : (CP_HOME[kingdom] ? CP_HOME[kingdom][Math.floor(chibiHash(id + 'h')() * CP_HOME[kingdom].length)] : cities[Math.floor(chibiHash(id + 'h')() * cities.length)]);
     CPG[id] = {
-      id, name,
-      atk: ag ? ag.atk : atk,
-      def: ag ? ag.def : def,
-      int: ag ? (CP_INT_OF[id] || 60) : intel,
+      id, name, atk, def, int: intel,
       ruler: !!rulers[id],
-      startFaction: fac, startCity: city,
-      female: CP_FEMALE.includes(id),
-      born: CP_BORN[id] || (CP_FEMALE.includes(id) ? 176 : 165) + Math.floor(chibiHash(id)() * 14)
+      startFaction: r ? r[2] : null, startCity: home, raw: !!r,
+      female: CP_FEMALE.includes(id) || CP_FEMALE_NAMES.includes(name),
+      born, died, kingdom, parent: CP_PARENT[name] || null
     };
+    CP_NAME_ID[name] = id;
+  };
+  CP_ROSTER.forEach(([no, name, k, born]) => { const r = raw[name]; make(r ? r[0] : 'r' + no, name, k, born, r); });
+  // 명단에 없는 기존 장수
+  CP_GENERALS_RAW.forEach(r => {
+    if (CPG[r[0]]) return;
+    make(r[0], r[1], 'g', CP_BORN[r[0]] || 165 + Math.floor(chibiHash(r[0])() * 14), r);
   });
+  for (const id in CPG) {
+    const p = CPG[id].parent && CP_NAME_ID[CPG[id].parent];
+    if (p) (CP_KIDS_OF[p] = CP_KIDS_OF[p] || []).push(id);
+  }
   CP_CITIES_RAW.forEach(r => {
     CP_CITY[r[0]] = { id: r[0], name: r[1], x: r[2], y: r[3] };
     CP_ADJ[r[0]] = [];
@@ -55,27 +85,10 @@ let cp = null;          // 저장되는 게임 상태
 let cpSel = null;       // 지도에서 고른 성
 let cb = null;          // 진행 중인 전투
 
-function cpNewGame(pid) {
-  const s = {
-    v: CP_VERSION, year: 195, month: 1, player: null, pid,
-    factions: {}, cities: {}, gens: {}, pending: [], news: [], over: false,
-    me: cpNewMe(), bonus: {}, custom: {}
-  };
-  for (const k in CP_FACTIONS) s.factions[k] = { gold: CP_FACTIONS[k].gold, food: CP_FACTIONS[k].food, alive: true };
-  CP_CITIES_RAW.forEach(r => {
-    s.cities[r[0]] = {
-      owner: r[4], soldiers: r[5], train: r[4] ? 50 : 35, commerce: r[6], farm: r[7], wall: r[8],
-      order: r[4] ? 60 : 50, base: r[5]
-    };
-  });
-  for (const id in CPG) {
-    const g = CPG[id];
-    s.gens[id] = {
-      faction: g.startFaction, city: g.startCity, prisoner: false, acted: false,
-      loyalty: g.ruler || CP_KIN[id] === g.startFaction ? 100 : 68 + cpRand(28)
-    };
-  }
-  cpFamilyInit(s);
+function cpNewGame(pid, scn) {
+  const s = cpScenarioState(scn || 195);
+  s.pid = pid;
+  s.me = cpNewMe();
   return s;
 }
 
@@ -83,11 +96,9 @@ function cpNewGame(pid) {
 function cpMigrate(s) {
   if (!s) return s;
   for (const id in s.cities) if (s.cities[id].order == null) s.cities[id].order = s.cities[id].owner ? 60 : 50;
-  // 나중에 추가된 장수
-  for (const id in CPG) if (!s.gens[id] && !CPG[id].extra) {
-    s.gens[id] = { faction: CPG[id].startFaction, city: CPG[id].startCity, prisoner: false, acted: false, loyalty: 75 };
-    if (s.gens[id].faction && !(s.factions[s.gens[id].faction] || {}).alive) s.gens[id].faction = null;
-  }
+  // 시작 시기가 없던 예전 저장 = 195년 군웅할거
+  if (!s.scn) s.scn = 195;
+  if (!s.dead) s.dead = {};
   if (!s.kids) cpFamilyInit(s, true);
   for (const id in s.gens) if (s.gens[id].loyalty == null) s.gens[id].loyalty = CPG[id] && CPG[id].ruler ? 100 : 75;
   // 세력제(v2) 저장 → 장수제: 그 세력의 군주로
@@ -434,7 +445,7 @@ function cpGenRow(id, opts) {
   const fr = id !== cp.pid && cpFriend(id) > 0 ? `<span class="cp-friend">♥${cpFriend(id)}</span>` : '';
   return `<div class="cp-gen-row${opts && opts.dim ? ' dim' : ''}">
     <span class="cp-gen-chibi">${cpChibi(id, 34)}</span>
-    <span class="cp-gen-name">${g.name} ${tags.join('')}</span>
+    <span class="cp-gen-name">${g.name}<span class="cp-age">${cpAge(id)}세</span> ${tags.join('')}</span>
     <span class="cp-gen-stats">무 <b>${g.atk}</b> · 통 <b>${g.def}</b> · 지 <b>${g.int}</b> ${loy}${fr}</span>
   </div>`;
 }
@@ -994,6 +1005,14 @@ function cpFinishMonth() {
   cp.month++;
   if (cp.month > 12) { cp.month = 1; cp.year++; }
 
+  // 나이: 세상을 떠나는 장수, 15세가 된 새 인재
+  cpLifeMonthly();
+  if (!cp.gens[cp.pid]) {
+    cp.over = true; cpSave();
+    cpReport('🕯️ 이야기의 끝', [...cp.news.slice(-6), `${CPG[cp.pid].name}의 뒤를 이을 다 큰 자식이 없어 이야기가 여기서 끝납니다.`], () => goHome());
+    return;
+  }
+  cpApplyBonuses();
   const wasFac = cp.player;
   cpSyncRole();
   if (wasFac && cpRole() !== 'ruler' && !cpMyGen().prisoner) cpNews(`💀 우리 세력이 무너졌습니다. ${CPG[cp.pid].name}${josa(CPG[cp.pid].name, '는')} 재야가 되어 다시 일어설 날을 기다립니다.`);

@@ -238,9 +238,11 @@
       <div id="screen-cp-lobby" class="screen">
         <button class="back-home" onclick="goHome()">‹ 메인으로</button>
         <div class="game-logo" style="font-size:2rem;">🏯 천하통일</div>
-        <div class="game-subtitle">195년 군웅할거 · 51개 성 · 장수 한 명으로 난세를 살아라</div>
+        <div class="game-subtitle">190~221년 · 51개 성 · 장수 683명 · 장수 한 명으로 난세를 살아라</div>
         <button class="btn" id="cp-continue" onclick="cpContinue()" style="margin:8px 0; display:none;">▶ 이어하기</button>
-        <div class="section-title" style="margin-top:4px;">⭐ 장수 선택 (새로 시작) — 군주·신하·재야 누구든</div>
+        <div class="section-title" style="margin-top:4px;">📅 시작 시기 (새로 시작)</div>
+        <div class="cp-scn-list" id="cp-scn-list"></div>
+        <div class="section-title" id="cp-gen-title" style="margin-top:8px; display:none;"></div>
         <div class="cp-fac-list" id="cp-faction-list"></div>
       </div>
 
@@ -493,9 +495,11 @@
     <script src="js/chibi.js"></script>
     <script src="js/arcade.js"></script>
     <script src="js/campaign-data.js"></script>
+    <script src="js/campaign-roster.js"></script>
     <script src="js/campaign.js"></script>
     <script src="js/campaign-hero.js"></script>
     <script src="js/campaign-family.js"></script>
+    <script src="js/campaign-scenario.js"></script>
     <script src="js/home.js"></script>
   </body>
 </html>

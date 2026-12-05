@@ -910,3 +910,18 @@ body, button, input { font-family: var(--font); }
 .cp-cmd.hero.fam { background: #5b2342; }
 .cp-pick-title small { font-size: 0.7rem; color: var(--text-muted); }
 .cp-kid { display: inline-flex; align-items: flex-end; }
+/* 시작 시기 */
+.cp-scn-list { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.cp-scn-card { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; background: #1f2335; color: var(--text);
+  border: 2px solid #000; box-shadow: 3px 3px 0 #000; padding: 5px 8px; cursor: pointer; font-family: var(--font); }
+.cp-scn-card.on { background: #3a2d5c; outline: 2px solid #facc15; }
+.cp-scn-card:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
+.cp-scn-year { font-size: 0.7rem; color: #facc15; font-weight: 800; }
+.cp-scn-title { font-size: 0.95rem; font-weight: 900; }
+.cp-scn-desc { font-size: 0.64rem; color: var(--text-dim); word-break: keep-all; }
+.cp-lobby-group summary { cursor: pointer; list-style: none; }
+.cp-lobby-group summary::-webkit-details-marker { display: none; }
+.cp-lobby-group summary::before { content: '▶ '; font-size: 0.6rem; color: var(--text-muted); }
+.cp-lobby-group[open] summary::before { content: '▼ '; }
+.cp-lobby-head small { font-size: 0.62rem; color: var(--text-dim); }
+.cp-age { font-size: 0.6rem; color: var(--text-muted); margin-left: 2px; }

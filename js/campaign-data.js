@@ -350,16 +350,3 @@ const CP_BORN = {
   caifuren: 170, wangyi: 175, daqiao: 180, xiaoqiao: 182, huangyueying: 182, zhurong: 180, caiyan: 177,
   zhangchunhua: 185, fanshi: 178
 };
-
-// 195년에 이미 부부인 사람들 [남편, 아내]
-const CP_COUPLES = [['caocao', 'bianshi'], ['liubei', 'ganfuren'], ['liubiao', 'caifuren'], ['mateng', 'wangyi']];
-
-// 195년에 아직 어린 아이들 [id, 이름, 아버지, 어머니, 태어난 해, 딸?, 다 크면 무력·통솔·지력]
-const CP_START_KIDS = [
-  ['caopi',    '조비', 'caocao',   'bianshi', 187, false, [26, 16, 80]],
-  ['caozhang', '조창', 'caocao',   'bianshi', 189, false, [40, 17, 40]],
-  ['caozhi',   '조식', 'caocao',   'bianshi', 192, false, [12, 10, 90]],
-  ['guanxing', '관흥', 'guanyu',   null,      190, false, [38, 17, 55]],
-  ['zhangbao', '장포', 'zhangfei', null,      190, false, [38, 16, 40]],
-  ['guanyinping','관은병','guanyu', null,     193, true,  [30, 14, 55]]
-];

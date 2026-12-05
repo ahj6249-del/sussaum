@@ -29,9 +29,9 @@ function cpApplyBonuses() {
     CPG[id].atk = CPG_BASE[id].atk + (b.atk || 0);
     CPG[id].def = CPG_BASE[id].def + (b.def || 0);
     CPG[id].int = CPG_BASE[id].int + (b.int || 0);
-    CPG[id].ruler = CPG_BASE[id].ruler;
+    CPG[id].ruler = false;
   }
-  for (const k in CP_FACTIONS) if (cp.factions[k] && cp.factions[k].alive) CPG[CP_FACTIONS[k].ruler].ruler = true;
+  for (const k in CP_FACTIONS) if (cp.factions[k] && cp.factions[k].alive && CPG[CP_FACTIONS[k].ruler]) CPG[CP_FACTIONS[k].ruler].ruler = true;
 }
 function cpBonus(id, key, v) {
   cp.bonus = cp.bonus || {};
@@ -42,10 +42,7 @@ function cpBonus(id, key, v) {
   return true;
 }
 // 새로 세운 세력 되살리기 (저장에 들어 있다)
-function cpRestoreCustom() {
-  for (const k in CP_FACTIONS) if (k.startsWith('pc_')) delete CP_FACTIONS[k];
-  for (const k in (cp.custom || {})) CP_FACTIONS[k] = cp.custom[k];
-}
+function cpRestoreCustom() { cpLoadFactions(cp); }
 
 // ---------- 내 장수 ----------
 function cpNewMe() {
@@ -110,6 +107,9 @@ function cpUseAP(n) {
 // =====================================================================
 // 로비: 장수 고르기
 // =====================================================================
+let cpPreview = null;   // 로비에서 고른 시작 시기의 미리보기 상태
+let cpLobbyScn = null;
+
 function openCampaign() {
   const save = cpLoad();
   const cont = document.getElementById('cp-continue');
@@ -120,51 +120,77 @@ function openCampaign() {
   } else {
     cont.style.display = 'none';
   }
-  const groups = Object.keys(CP_FACTIONS).filter(k => !k.startsWith('pc_')).map(k => ({ key: k, name: CP_FACTIONS[k].name, color: CP_FACTIONS[k].color }));
-  groups.push({ key: null, name: '재야', color: '#a8a29e' });
-  const list = document.getElementById('cp-faction-list');
-  list.innerHTML = groups.map(gr => {
-    const ids = Object.keys(CPG).filter(id => CPG[id].startFaction === gr.key && !CPG[id].extra)
-      .sort((a, b) => (CPG_BASE[b].ruler ? 1 : 0) - (CPG_BASE[a].ruler ? 1 : 0) || (CPG[b].atk + CPG[b].int) - (CPG[a].atk + CPG[a].int));
-    const desc = gr.key ? CP_FACTIONS[gr.key].desc : '어느 세력에도 속하지 않은 인재들. 사관하거나 거병해 보세요';
-    return `<div class="cp-lobby-group" style="border-left-color:${gr.color}">
-      <div class="cp-lobby-head"><b style="color:${gr.color}">${gr.name}</b> <span>${desc}</span></div>
-      <div class="cp-lobby-grid">${ids.map(id => {
-        const g = CPG[id];
-        return `<button class="cp-lobby-gen" onclick="cpPickHero('${id}')">
-          ${chibiSVG({ id, atk: g.atk, int: g.int, ruler: CPG_BASE[id].ruler, female: g.female, color: gr.color }, 40)}
-          <span class="cp-lg-name">${g.name}</span>
-          ${CPG_BASE[id].ruler ? '<span class="cp-tag ruler">군주</span>' : ''}
-          <span class="cp-lg-stat">${g.female ? '♀ ' : ''}무${g.atk} 지${g.int}</span>
-        </button>`;
-      }).join('')}</div>
-    </div>`;
-  }).join('');
+  document.getElementById('cp-scn-list').innerHTML = CP_SCENARIOS.map(S =>
+    `<button class="cp-scn-card" id="cp-scn-${S.id}" onclick="cpLobbyPick(${S.id})">
+      <span class="cp-scn-year">${S.icon} ${S.year}년 ${S.month}월</span>
+      <span class="cp-scn-title">${S.title}</span>
+      <span class="cp-scn-desc">${S.desc}</span>
+    </button>`).join('');
+  document.getElementById('cp-faction-list').innerHTML = '';
+  document.getElementById('cp-gen-title').style.display = 'none';
+  cpPreview = null; cpLobbyScn = null;
   showScreen('screen-cp-lobby');
 }
 
+function cpLobbyPick(scnId) {
+  cpLobbyScn = scnId;
+  cpPreview = cpScenarioState(scnId);
+  document.querySelectorAll('.cp-scn-card').forEach(el => el.classList.toggle('on', el.id === 'cp-scn-' + scnId));
+  const P = cpPreview, year = P.year;
+  const groups = Object.keys(P.facDefs).map(k => ({ key: k, name: P.facDefs[k].name, color: P.facDefs[k].color, desc: P.facDefs[k].desc,
+    cities: Object.values(P.cities).filter(c => c.owner === k).length }))
+    .sort((a, b) => b.cities - a.cities);
+  groups.push({ key: null, name: '재야', color: '#a8a29e', desc: '어느 세력에도 속하지 않은 인재들. 사관하거나 거병해 보세요' });
+  const T = document.getElementById('cp-gen-title');
+  T.style.display = '';
+  T.innerHTML = `⭐ 장수 선택 — ${year}년에 15세 이상인 장수 ${Object.keys(P.gens).length}명`;
+  document.getElementById('cp-faction-list').innerHTML = groups.map((gr, gi) => {
+    const ruler = gr.key ? P.facDefs[gr.key].ruler : null;
+    const ids = Object.keys(P.gens).filter(id => P.gens[id].faction === gr.key)
+      .sort((a, b) => (b === ruler ? 1 : 0) - (a === ruler ? 1 : 0) || (CPG[b].atk + CPG[b].int) - (CPG[a].atk + CPG[a].int));
+    return `<details class="cp-lobby-group" style="border-left-color:${gr.color}" ${gi < 2 ? 'open' : ''}>
+      <summary class="cp-lobby-head"><b style="color:${gr.color}">${gr.name}</b> <small>${gr.key ? `🏯${gr.cities} · ` : ''}👤${ids.length}</small> <span>${gr.desc}</span></summary>
+      <div class="cp-lobby-grid">${ids.map(id => {
+        const g = CPG[id];
+        return `<button class="cp-lobby-gen" onclick="cpPickHero('${id}')">
+          ${chibiSVG({ id, atk: g.atk, int: g.int, ruler: id === ruler, female: g.female, color: gr.color }, 40)}
+          <span class="cp-lg-name">${g.name}</span>
+          ${id === ruler ? '<span class="cp-tag ruler">군주</span>' : ''}
+          <span class="cp-lg-stat">${g.female ? '♀' : ''}${year - g.born}세 무${g.atk} 지${g.int}</span>
+        </button>`;
+      }).join('')}</div>
+    </details>`;
+  }).join('');
+  T.scrollIntoView({ behavior: 'smooth' });
+}
+
 function cpPickHero(pid) {
-  const g = CPG[pid];
-  const fac = g.startFaction;
-  const role = fac ? (CP_FACTIONS[fac].ruler === pid ? 'ruler' : 'officer') : 'free';
-  const fname = fac ? CP_FACTIONS[fac].name : '';
+  if (!cpPreview) return;
+  const g = CPG[pid], st = cpPreview.gens[pid];
+  const fac = st.faction;
+  const role = fac ? (cpPreview.facDefs[fac].ruler === pid ? 'ruler' : 'officer') : 'free';
+  const fname = fac ? cpPreview.facDefs[fac].name : '';
   const roleText = {
     ruler: `<b>군주</b> — ${fname} 세력 전체를 지휘합니다. 성마다 장수들에게 명령하고 천하통일을 노리세요.`,
     officer: `<b>${fname}의 신하</b> — 주군의 임무로 공적을 쌓아 승진하세요. 진언으로 출진하고, 장군이 되면 태수가 되어 성을 다스리며, 독립할 수도 있습니다.`,
     free: `<b>재야</b> — 어디에도 속하지 않았습니다. 떠돌며 단련·교류하다가 마음에 드는 세력에 사관하거나, 명성을 쌓아 중립 성에서 거병하세요.`
   }[role];
   cpConfirm(`${g.name}${josa(g.name, '로')} 시작`,
-    `<div style="display:flex;gap:8px;align-items:center">${chibiSVG({ id: pid, atk: g.atk, int: g.int, ruler: CPG_BASE[pid].ruler, color: fac ? CP_FACTIONS[fac].color : '#78716c' }, 56)}
-      <div>무력 <b>${g.atk}</b> · 통솔 <b>${g.def}</b> · 지력 <b>${g.int}</b><br>📍 ${CP_CITY[g.startCity].name}</div></div>
+    `<div style="display:flex;gap:8px;align-items:center">${chibiSVG({ id: pid, atk: g.atk, int: g.int, ruler: role === 'ruler', female: g.female, color: fac ? cpPreview.facDefs[fac].color : '#78716c' }, 56)}
+      <div>${cpPreview.year - g.born}세 · 무력 <b>${g.atk}</b> · 통솔 <b>${g.def}</b> · 지력 <b>${g.int}</b><br>📍 ${CP_CITY[st.city].name}</div></div>
      <div style="margin-top:6px">${roleText}</div>`, '이 장수로 시작', () => cpStartNew(pid));
 }
 
 function cpStartNew(pid) {
   const save = cpLoad();
+  const P = cpPreview;
   const go = () => {
-    for (const k in CP_FACTIONS) if (k.startsWith('pc_')) delete CP_FACTIONS[k];
     cpClearExtras();
-    cp = cpNewGame(pid);
+    cp = P || cpScenarioState(195);
+    cp.pid = pid;
+    cp.me = cpNewMe();
+    cpPreview = null;
+    cpLoadFactions(cp);
     cpApplyBonuses();
     cpSyncRole();
     cpSel = cpMyGen().city;
@@ -173,12 +199,13 @@ function cpStartNew(pid) {
     cpSave();
     cpShowMap();
     const role = cpRole();
-    const lines = [`${cp.year}년 ${cp.month}월, <b>${CPG[pid].name}</b>의 이야기가 시작됩니다.`,
+    const S = CP_SCENARIOS.find(x => x.id === cp.scn);
+    const lines = [`${cp.year}년 ${cp.month}월 「${S.title}」. <b>${CPG[pid].name}</b>(${cpAge(pid)}세)의 이야기가 시작됩니다.`,
       '매달 <b>⚡행동력 3</b>으로 단련·탐색·교류·이동 같은 개인 행동을 합니다.'];
     if (role === 'ruler') lines.push('군주이므로 내 성을 눌러 장수들에게 <b>성 명령</b>도 내릴 수 있습니다 (행동력을 쓰지 않음).');
     if (role === 'officer') lines.push('신하입니다. <b>📜 임무</b>를 해서 공적을 쌓으면 승진하고, 장군이 되면 태수가 됩니다. 주군이 출진 명령을 내리면 직접 지휘합니다.');
     if (role === 'free') lines.push('재야입니다. 성을 떠돌며 인재와 교류하고, <b>🙇 사관</b>으로 세력에 들어가거나 명성 30 이상이면 중립 성에서 <b>🚩 거병</b>할 수 있습니다.');
-    lines.push('땅을 차지하면 지도가 내 세력 색으로 칠해집니다.');
+    lines.push('세월이 흐르면 장수도 나이를 먹습니다. 15세가 된 인재가 새로 나타나고, 나이 든 장수는 세상을 떠납니다. 내가 죽으면 다 큰 자식이 가문을 잇습니다.');
     cpReport('🏯 난세의 시작', lines);
   };
   if (save && !save.over) cpConfirm('새로 시작', '진행 중인 천하통일 기록이 지워집니다. 새로 시작할까요?', '새로 시작', go);
@@ -188,7 +215,7 @@ function cpStartNew(pid) {
 function cpContinue() {
   cp = cpLoad();
   if (!cp) return;
-  cpRestoreCustom();
+  cpLoadFactions(cp);
   cpRestoreExtras();
   cpApplyBonuses();
   cpSyncRole();
@@ -246,7 +273,7 @@ function cpHeroPanel() {
         <div class="cp-hero-name">${g.name} ${cpRoleLabel()} ${st.faction ? cpFacSpan(st.faction) : ''}</div>
         <div class="cp-hero-stat">무 <b>${g.atk}</b>${plus('atk')} · 통 <b>${g.def}</b>${plus('def')} · 지 <b>${g.int}</b>${plus('int')} · 📍<a onclick="cpSelectCity('${here}')">${CP_CITY[here].name}</a></div>
         <div class="cp-hero-stat">${meritTxt} 📣 명성 ${cp.me.fame} · ⚡ 행동력 <b>${cp.me.ap}</b>/${CP_AP}</div>
-        <div class="cp-hero-stat">🎂 ${cpAge(id)}세${cpSpouse(id) ? ` · 💍 ${CPG[cpSpouse(id)].name}` : ''}${cpKidsOf(id).length ? ` · 👶 ${cpKidsOf(id).length}` : ''}${cpAllKidsOf(id).filter(x => CPG[x]).length ? ` · 🎓 ${cpAllKidsOf(id).filter(x => CPG[x]).length}` : ''}</div>
+        <div class="cp-hero-stat">🎂 ${cpAge(id)}세${cpSpouse(id) ? ` · 💍 ${CPG[cpSpouse(id)].name}` : ''}${cpKidsOf(id).length + cpYoungRosterKids(id).length ? ` · 👶 ${cpKidsOf(id).length + cpYoungRosterKids(id).length}` : ''}${cpAllKidsOf(id).filter(x => cp.gens[x]).length ? ` · 🎓 ${cpAllKidsOf(id).filter(x => cp.gens[x]).length}` : ''}</div>
       </div>
     </div>`;
   if (r === 'officer' && cp.me.mission) {
