@@ -1,0 +1,631 @@
+      :root {
+        --bg: #090a0f;
+        --card-bg: #13151f;
+        --card-border: #222638;
+        --primary: #e63946;
+        --primary-glow: rgba(230, 57, 70, 0.3);
+        --accent: #f4a261;
+        --accent-glow: rgba(244, 162, 97, 0.3);
+        --text: #f1faee;
+        --text-dim: #a8dadc;
+        --text-muted: #6c757d;
+        --success: #2a9d8f;
+        --danger: #e63946;
+        --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      }
+
+      * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+      body {
+        margin: 0;
+        padding: 0;
+        background-color: var(--bg);
+        color: var(--text);
+        font-family: var(--font);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        min-height: 100dvh;
+        overflow: hidden;
+        overscroll-behavior: none;
+        touch-action: manipulation;
+      }
+
+      #app {
+        width: 100%;
+        max-width: 480px;
+        height: 100vh;
+        height: 100dvh;
+        background: var(--bg);
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        box-shadow: 0 0 40px rgba(0,0,0,0.8);
+        border: 1px solid var(--card-border);
+        overflow: hidden;
+        padding-top: env(safe-area-inset-top);
+        padding-bottom: env(safe-area-inset-bottom);
+      }
+
+      @media (min-width: 481px) {
+        #app {
+          border-radius: 20px;
+          max-height: 920px;
+        }
+      }
+
+      .screen {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        padding: 14px;
+        overflow-y: auto;
+        display: none;
+        animation: fadeIn 0.25s ease-out forwards;
+        overflow: hidden;
+      }
+      .screen.active { display: flex; }
+      #screen-shop.active { overflow-y: auto; }
+      #screen-battle.active {
+        overflow: hidden;
+        padding: 8px 10px 0 10px;
+        gap: 5px;
+      }
+      #screen-battle .battle-arena {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        padding-bottom: 0;
+        margin: 2px 0 0 0;
+        gap: 5px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      h1, h2, h3 { margin: 0; font-weight: 800; letter-spacing: -0.5px; }
+      p { margin: 0; color: var(--text-dim); }
+      
+      .btn {
+        background: linear-gradient(135deg, #e63946, #c1121f);
+        color: white;
+        border: none;
+        border-radius: 14px;
+        padding: 12px 18px;
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 6px 20px var(--primary-glow);
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        min-height: 46px;
+      }
+      .btn:active { transform: scale(0.97); }
+      .btn.secondary {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        color: var(--text);
+        box-shadow: none;
+      }
+      .btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+        filter: grayscale(0.8);
+      }
+
+      .top-bar { padding: 5px 8px; font-size: 0.72rem; gap: 4px; display: flex; justify-content: space-between; align-items: center; background: var(--card-bg); border-bottom: 1px solid var(--card-border); }
+      .stat-badge { padding: 2px 6px; font-size: 0.68rem; display: flex; align-items: center; gap: 4px; background: rgba(255,255,255,0.05); border-radius: 16px; border: 1px solid var(--card-border); font-weight: 600; white-space: nowrap; }
+
+      /* 메인 타이틀 화면 */
+      #screen-title {
+        justify-content: space-between;
+        text-align: center;
+        background: radial-gradient(circle at center, #1b1f30 0%, var(--bg) 70%);
+      }
+      .game-logo {
+        font-size: 2.3rem;
+        font-weight: 900;
+        color: var(--primary);
+        text-shadow: 0 0 30px var(--primary-glow);
+        margin-bottom: 2px;
+        letter-spacing: 2px;
+      }
+      .game-subtitle {
+        font-size: 1rem;
+        color: var(--text-dim);
+        margin-bottom: 10px;
+      }
+
+      .title-gen-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin: 8px 0 12px 0;
+      }
+      @media (max-width: 360px) {
+        .title-gen-grid { grid-template-columns: repeat(2, 1fr); }
+      }
+      @media (min-width: 600px) {
+        .title-gen-grid { grid-template-columns: repeat(4, 1fr); }
+      }
+      .title-gen-card {
+        background: var(--card-bg);
+        border: 2px solid var(--card-border);
+        border-radius: 12px;
+        padding: 7px 5px;
+        cursor: pointer;
+        text-align: center;
+        transition: all 0.2s;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 2px;
+      }
+      .tgc-trait { font-size: 0.66rem; font-weight: 800; color: var(--success); margin-top: 3px; line-height: 1.15; }
+      .tgc-trait-desc { font-size: 0.6rem; color: var(--text-dim); line-height: 1.2; margin-top: 1px; word-break: keep-all; }
+      .title-gen-card.selected {
+        border-color: var(--primary);
+        background: rgba(230,57,70,0.15);
+        box-shadow: 0 0 15px var(--primary-glow);
+      }
+
+      /* 전투 화면 레이아웃 */
+      .battle-arena {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin: 4px 0;
+        overflow-y: auto;
+        padding-bottom: 70px;
+      }
+
+      .generals-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+      .general-mini-card { background: var(--card-bg); border: 1px solid var(--card-border); padding: 3px 6px; gap: 0; border-radius: 7px; display: flex; flex-direction: column; }
+      .general-mini-card.enemy-side { border-color: rgba(230,57,70,0.3); }
+      .general-mini-card.player-side { border-color: rgba(42,157,143,0.3); }
+      .gen-tag { font-size: 0.48rem; padding: 0 3px; border-radius: 4px; align-self: flex-start; font-weight: 700; }
+      .gen-tag.p { background: rgba(42,157,143,0.2); color: var(--success); }
+      .gen-tag.e { background: rgba(230,57,70,0.2); color: var(--danger); }
+      .gen-name { font-size: 0.78rem; line-height: 1.2; font-weight: 800; }
+      .gen-stats { font-size: 0.63rem; gap: 6px; line-height: 1.25; color: var(--text-dim); display: flex; }
+      .gen-trait { font-size: 0.58rem; line-height: 1.25; color: var(--accent); white-space: normal; overflow: visible; }
+      .trait-effect-line { margin-top: 4px; font-size: 0.62rem; line-height: 1.3; padding: 3px 6px; border-radius: 5px; font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; }
+      .trait-effect-line.player { background: rgba(42,157,143,0.14); color: #7ee0d0; border-left: 3px solid var(--success); }
+      .trait-effect-line.enemy { background: rgba(230,57,70,0.14); color: #ff9aa3; border-left: 3px solid var(--danger); }
+      .trait-effect-line:empty { display: none; }
+      .trait-effect-line b { color: var(--text); }
+      .trait-effect-line b[style*="4fd1c5"] { color: #4fd1c5 !important; }
+      .trait-effect-line b[style*="ff8b96"] { color: #ff8b96 !important; }
+
+      /* 상태 바 영역 */
+      .momentum-status-row { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-size: 0.66rem; }
+      .momentum-box { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 6px; padding: 3px 6px; line-height: 1.3; display: flex; justify-content: space-between; align-items: center; }
+
+      /* 단서(기척) 시스템 카드 */
+      .clue-panel { background: rgba(244,162,97,0.08); border: 1px dashed var(--accent); border-radius: 6px; padding: 4px 6px; display: flex; flex-direction: column; gap: 2px; }
+      .clue-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.66rem; font-weight: 700; color: var(--accent); }
+      .clue-items { display: flex; flex-direction: column; font-size: 0.65rem; gap: 1px; }
+      .clue-item { background: rgba(0,0,0,0.25); padding: 3px 5px; border-radius: 4px; border-left: 3px solid var(--accent); display: flex; justify-content: space-between; align-items: center; overflow: hidden; white-space: nowrap; gap: 2px; }
+      .clue-item > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .clue-item.verified-real { border-left-color: var(--success); background: rgba(42,157,143,0.12); }
+      .clue-item.verified-fake { border-left-color: var(--danger); background: rgba(230,57,70,0.12); }
+
+      .combatant-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 8px; padding: 4px 7px; position: relative; }
+      
+      .combatant-header h3 { font-size: 0.78rem !important; line-height: 1.2; }
+      .combatant-header p { font-size: 0.6rem !important; line-height: 1.2; }
+
+      .combatant-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2px;
+      }
+      .hp-bar-container { background: rgba(255,255,255,0.1); height: 5px; border-radius: 3px; overflow: hidden; margin-top: 3px; }
+
+      /* ===== 계정 성장(영구 강화) ===== */
+      .meta-box {
+        background: linear-gradient(135deg, rgba(233,196,106,0.10), rgba(42,157,143,0.08));
+        border: 1px solid rgba(233,196,106,0.4);
+        border-radius: 10px; padding: 8px 10px; text-align: left;
+      }
+      .meta-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
+      .meta-title { font-size:0.78rem; font-weight:800; color: var(--accent); }
+      .meta-points { font-size:0.8rem; font-weight:900; color:#e9c46a; }
+      .meta-grid { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+      .meta-item {
+        background: rgba(0,0,0,0.25); border:1px solid var(--card-border); border-radius:7px;
+        padding:5px 7px; font-size:0.66rem; cursor:pointer; display:flex;
+        justify-content:space-between; align-items:center; gap:4px;
+      }
+      .meta-item:active { transform: scale(0.98); }
+      .meta-item .mi-name { font-weight:700; }
+      .meta-item .mi-lv { color: var(--accent); font-weight:800; }
+      .meta-item.maxed { opacity:0.5; cursor:default; }
+      .meta-hint { font-size:0.6rem; color: var(--text-dim); margin-top:4px; line-height:1.25; }
+
+      /* ===== 계정 성장 상점(사망 후) ===== */
+      #overlay-meta .popup-box { max-width: 400px; width:100%; max-height: 88vh; overflow-y: auto; }
+      .meta-shop-row {
+        display:flex; justify-content:space-between; align-items:center; gap:8px;
+        background: var(--card-bg); border:1px solid var(--card-border);
+        border-radius:8px; padding:8px 10px; margin-bottom:5px; text-align:left;
+      }
+      .meta-shop-row .ms-name { font-size:0.78rem; font-weight:800; }
+      .meta-shop-row .ms-desc { font-size:0.64rem; color: var(--text-dim); line-height:1.25; }
+      .meta-shop-row button {
+        min-width: 62px; padding: 6px 8px; font-size: 0.7rem; font-weight:800;
+        border-radius: 6px; border:1px solid rgba(233,196,106,0.5);
+        background: rgba(233,196,106,0.15); color:#e9c46a; cursor:pointer;
+      }
+      .meta-shop-row button:disabled { opacity:0.35; cursor:default; }
+
+      /* 보유 아이템 칩 */
+      .item-chip-row { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+      .item-chip-row:empty { display: none; }
+      .item-chip {
+        font-size: 0.62rem; font-weight: 700; padding: 1px 6px; border-radius: 10px;
+        background: rgba(78,205,196,0.12); border: 1px solid rgba(78,205,196,0.45);
+        color: #4ecdc4; white-space: nowrap;
+      }
+
+      /* 획득 강화(특성) 표시 */
+      .perk-row { display: flex; flex-wrap: wrap; gap: 3px; flex-shrink: 0; }
+      .perk-row:empty { display: none; }
+      .perk-chip {
+        font-size: 0.62rem; font-weight: 700; padding: 1px 6px; border-radius: 10px;
+        background: rgba(233,196,106,0.12); border: 1px solid rgba(233,196,106,0.45);
+        color: #e9c46a; white-space: nowrap;
+      }
+
+      /* 3택 1 강화 선택 */
+      #overlay-perk .popup-box { max-width: 380px; width: 100%; }
+      .perk-choices { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+      .perk-card {
+        display: flex; align-items: flex-start; gap: 9px; text-align: left;
+        background: var(--card-bg); border: 1px solid var(--card-border);
+        border-radius: 9px; padding: 9px 11px; color: var(--text);
+        cursor: pointer; transition: transform .12s, border-color .12s, background .12s;
+        font-family: var(--font); width: 100%;
+      }
+      .perk-card:active { transform: scale(0.98); }
+      .perk-card:hover { border-color: var(--accent); background: rgba(233,196,106,0.07); }
+      .perk-icon { font-size: 1.5rem; line-height: 1.1; flex-shrink: 0; }
+      .perk-name { font-size: 0.86rem; font-weight: 800; margin-bottom: 2px; }
+      .perk-desc { font-size: 0.72rem; color: var(--text-dim); line-height: 1.3; }
+      .perk-stack { font-size: 0.62rem; color: var(--accent); font-weight: 700; margin-top: 2px; }
+
+      /* 적·아군 체력 나란히 비교 */
+      #enemy-card { border-color: rgba(230,57,70,0.45); }
+      #player-card { margin-top: -2px; margin-bottom: -2px; border-color: rgba(42,157,143,0.45); }
+      #enemy-card .hp-bar-container,
+      #player-card .hp-bar-container { height: 8px; margin-top: 4px; }
+      #enemy-card .hp-bar { background: linear-gradient(90deg,#e63946,#ff6b6b); }
+      #player-card .hp-bar { background: linear-gradient(90deg,#2a9d8f,#4ecdc4); }
+      #enemy-hp-text, #player-hp-text { font-weight: 700; font-variant-numeric: tabular-nums; }
+      #enemy-card h3, #player-card h3 { font-size: 0.8rem !important; }
+      .hp-bar {
+        height: 100%;
+        background: var(--success);
+        width: 100%;
+        transition: width 0.4s ease, background 0.3s;
+      }
+      .hp-bar.low { background: var(--danger); }
+
+      .matchup-flow-bar { background: rgba(255,255,255,0.03); border: 1px solid var(--card-border); border-radius: 6px; margin-top: 2px !important; padding: 2px 6px; font-size: 0.68rem; text-align: center; color: var(--text-dim); display: flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
+
+        .command-section-fixed {
+    position: relative;
+    background: var(--bg);
+    border-top: 1px solid var(--card-border);
+    padding: 6px 0 calc(10px + env(safe-area-inset-bottom)) 0;
+    margin: 0;
+    z-index: 50;
+    flex-shrink: 0;
+  }
+
+        .command-prompt-guide {
+    font-size: 0.62rem;
+    font-weight: 700;
+    color: var(--accent);
+    text-align: center;
+    margin-bottom: 4px;
+    background: rgba(244,162,97,0.12);
+    padding: 1px 6px;
+    border-radius: 6px;
+    border: 1px solid rgba(244,162,97,0.3);
+  }
+
+      .command-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+      }
+        .cmd-btn { padding: 5px 6px; min-height: 58px; gap: 1px; justify-content: center; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 8px; color: var(--text); font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; transition: all 0.15s; }
+  .cmd-btn:hover:not(:disabled) { border-color: var(--accent); }
+  .cmd-btn:active:not(:disabled) { transform: scale(0.96); background: rgba(255,255,255,0.05); }
+  .cmd-main { font-weight: 800; font-size: 0.86rem; display: block; line-height: 1.25; }
+  .cmd-main .cost { display: inline-block; font-size: 0.7rem; font-weight: 800; color: var(--accent); background: rgba(244,162,97,0.18); border-radius: 4px; padding: 0 4px; margin-left: 2px; }
+  .cmd-rel { font-size: 0.62rem; display: block; line-height: 1.35; letter-spacing: -0.2px; }
+  .cmd-rel i { font-style: normal; font-weight: 800; margin-right: 1px; }
+  .cmd-rel i.w { color: #6ee7a8; }
+  .cmd-rel i.l { color: #ff8a8a; }
+  .cmd-rel i.c { color: #9aa5b1; }
+      .cmd-btn:hover:not(:disabled) { border-color: var(--accent); }
+      .cmd-btn:active:not(:disabled) { transform: scale(0.96); background: rgba(255,255,255,0.05); }
+      
+      
+
+      .cmd-main { font-weight: 800; font-size: 0.95rem; display:block; }
+      
+      
+      
+
+      .mf-chain { font-size: 0.9rem; letter-spacing: 1px; }
+      .mf-chain b { color: var(--accent); margin: 0 3px; font-weight: 900; }
+      .mf-hint { font-size: 0.56rem; color: var(--text-dim); margin-left: 6px; }
+      .matchup-flow-bar { display:flex; align-items:center; justify-content:center; gap:4px; }
+
+      .ring-box { position:relative; width:190px; height:190px; margin:0 auto; }
+      .ring-svg { position:absolute; inset:0; width:100%; height:100%; }
+      .ring-node { position:absolute; transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; gap:1px; }
+      .ring-node .rn-icon { font-size:1.35rem; line-height:1; }
+      .ring-node .rn-name { font-size:0.66rem; font-weight:700; color:var(--text); }
+      .n-top { left:50%; top:19%; }
+      .n-right { left:81%; top:50%; }
+      .n-bottom { left:50%; top:81%; }
+      .n-left { left:19%; top:50%; }
+      .ring-center { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font-size:0.62rem; color:var(--text-dim); text-align:center; line-height:1.2; }
+
+        .battle-log {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--card-border);
+    border-radius: 6px;
+    padding: 4px 7px;
+    font-size: 0.68rem;
+    line-height: 1.35;
+    flex: 1 1 auto;
+    min-height: 2.6em;
+    max-height: 42vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    justify-content: flex-end;
+    scrollbar-width: none;
+  }
+  .battle-log::-webkit-scrollbar { display: none; }
+
+      @media (max-height: 700px) {
+    #screen-battle .battle-arena { gap: 3px; }
+    .cmd-btn { min-height: 48px; padding: 3px 5px; }
+    .cmd-main { font-size: 0.78rem; }
+    .cmd-rel { font-size: 0.55rem; }
+    .gen-trait { display: none; }
+    .clue-item { max-height: 1.55em; }
+    .battle-log { min-height: 1.9em; font-size: 0.62rem; }
+  }
+
+  /* 세로가 매우 긴 기기 (폴드 커버·일반 바 타입) */
+  @media (min-height: 800px) {
+    .cmd-btn { min-height: 62px; }
+    .gen-name { font-size: 0.84rem; }
+    .gen-stats { font-size: 0.68rem; }
+    .clue-items { font-size: 0.7rem; }
+  }
+
+  /* 가로 모드 / 태블릿 (폴드 펼친 화면 포함) */
+  @media (min-aspect-ratio: 1/1) and (min-width: 600px) {
+    #app { max-width: 720px; max-height: none; height: 100dvh; border-radius: 0; }
+    #screen-battle .battle-arena { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; gap: 8px; align-content: start; }
+    #screen-battle .generals-compare { grid-column: 1 / -1; }
+    #screen-battle .momentum-status-row { grid-column: 1 / -1; }
+    #screen-battle .clue-panel { grid-column: 1 / -1; }
+    #player-card { grid-column: 1; grid-row: 4; margin: 0; align-self: start; }
+    #enemy-card { grid-column: 2; grid-row: 4; margin: 0; align-self: start; }
+    #screen-battle .battle-arena { grid-template-rows: auto auto auto auto auto; }
+    #perk-row { grid-column: 1 / -1; }
+    #matchup-bar-bottom { grid-column: 1 / -1; }
+    #battle-log { grid-column: 1 / -1; min-height: 60px; max-height: 150px; }
+    .command-grid { grid-template-columns: repeat(4, 1fr) !important; }
+    .cmd-btn { min-height: 56px; }
+  }
+
+  /* 노치·홈 인디케이터 */
+  @supports (padding: env(safe-area-inset-bottom)) {
+    .command-section-fixed { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+  }
+
+      /* 정비 화면 탭 스타일 */
+      .shop-tabs {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 10px;
+        border-bottom: 1px solid var(--card-border);
+        padding-bottom: 6px;
+      }
+      .shop-tab-btn {
+        flex: 1;
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 10px;
+        padding: 8px;
+        color: var(--text-dim);
+        font-weight: 700;
+        font-size: 0.85rem;
+        cursor: pointer;
+        text-align: center;
+      }
+      .shop-tab-btn.active {
+        background: rgba(230,57,70,0.15);
+        border-color: var(--primary);
+        color: var(--text);
+      }
+      .shop-panel { display: none; flex-direction: column; gap: 8px; }
+      .shop-panel.active { display: flex; }
+
+      .section-title {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: var(--accent);
+        margin-bottom: 4px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .upgrade-row, .item-card, .general-shop-card {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 10px;
+        padding: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+      .general-shop-card.owned {
+        border-color: var(--success);
+        background: rgba(42,157,143,0.05);
+      }
+      .shop-trait-line {
+        margin-top: 4px;
+        font-size: 0.66rem;
+        line-height: 1.35;
+        color: var(--text-dim);
+        background: rgba(42,157,143,0.12);
+        border-left: 3px solid var(--success);
+        border-radius: 4px;
+        padding: 3px 6px;
+        word-break: keep-all;
+      }
+      .shop-trait-line strong { color: var(--success); font-size: 0.7rem; }
+
+      /* 팝업 오버레이 */
+      .overlay {
+        position: absolute;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.85);
+        backdrop-filter: blur(4px);
+        display: none;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+        z-index: 100;
+        opacity: 0;
+        pointer-events: none;
+        visibility: hidden;
+        transition: opacity 0.2s, visibility 0.2s;
+      }
+      .overlay.active {
+        display: flex;
+        opacity: 1;
+        pointer-events: auto;
+        visibility: visible;
+      }
+
+      .popup-box {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 18px;
+        padding: 18px;
+        width: 100%;
+        max-width: 340px;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      }
+
+      .round-battle-display {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin: 12px 0 10px 0;
+      }
+      .round-cmd-box {
+        background: rgba(255,255,255,0.06);
+        border: 1px solid var(--card-border);
+        border-radius: 10px;
+        padding: 8px 6px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+      }
+      .round-cmd-box.player { border-color: rgba(42,157,143,0.5); background: rgba(42,157,143,0.1); }
+      .round-cmd-box.enemy { border-color: rgba(230,57,70,0.5); background: rgba(230,57,70,0.1); }
+      .round-cmd-icon { font-size: 1.8rem; line-height: 1; }
+      .round-cmd-label { font-size: 0.8rem; font-weight: 800; }
+      .round-vs { font-size: 0.95rem; font-weight: 900; color: var(--accent); }
+
+/* ===== 메인 화면 (모드 선택) ===== */
+#screen-home {
+  justify-content: space-between;
+  text-align: center;
+  background: radial-gradient(circle at 50% 30%, #1b1f30 0%, var(--bg) 70%);
+  overflow-y: auto;
+}
+.home-hero { margin-top: 8vh; }
+.home-hero .game-logo { font-size: 2.8rem; }
+.home-modes { display: flex; flex-direction: column; gap: 10px; margin: 18px 0; }
+.mode-card {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 14px;
+  padding: 14px 14px; color: var(--text); text-align: left; cursor: pointer;
+  font-family: var(--font); transition: transform .12s, border-color .12s;
+}
+.mode-card:active { transform: scale(0.98); }
+.mode-card:not(.soon) { border-color: rgba(230,57,70,0.55); box-shadow: 0 4px 18px var(--primary-glow); }
+.mode-card.soon { opacity: 0.55; }
+.mode-icon { font-size: 1.9rem; line-height: 1; flex-shrink: 0; }
+.mode-text { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.mode-name { font-size: 1.05rem; font-weight: 900; }
+.mode-desc { font-size: 0.72rem; color: var(--text-dim); line-height: 1.3; word-break: keep-all; }
+.mode-arrow { font-size: 1.6rem; color: var(--primary); font-weight: 900; }
+.soon-tag {
+  font-size: 0.6rem; font-weight: 800; color: var(--accent); vertical-align: middle;
+  border: 1px solid rgba(244,162,97,0.5); border-radius: 6px; padding: 1px 5px; margin-left: 4px;
+}
+.home-sub { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.home-sub .btn { font-size: 0.85rem; min-height: 42px; }
+.home-record { font-size: 0.74rem; color: var(--text-muted); margin-top: 10px; }
+
+/* 아케이드 로비 위쪽의 '메인으로' 버튼 */
+.back-home {
+  align-self: flex-start; background: none; border: none; color: var(--text-dim);
+  font-size: 0.8rem; font-weight: 700; padding: 2px 0; cursor: pointer; font-family: var(--font);
+}
+
+/* ===== 장수 도감 ===== */
+#overlay-codex .popup-box { max-width: 400px; max-height: 86vh; overflow-y: auto; text-align: left; }
+.codex-card {
+  background: rgba(0,0,0,0.25); border: 1px solid var(--card-border); border-radius: 9px;
+  padding: 8px 10px; margin-bottom: 6px;
+}
+.codex-card.locked { opacity: 0.5; }
+.codex-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; }
+.codex-type { font-size: 0.66rem; color: var(--accent); font-weight: 700; }
+.codex-stats { font-size: 0.72rem; color: var(--text-dim); margin-top: 2px; }
+.codex-trait, .codex-hint { font-size: 0.68rem; color: var(--text-dim); line-height: 1.35; margin-top: 3px; word-break: keep-all; }
+.codex-trait b { color: var(--success); }
+
+/* ===== 안내 토스트 ===== */
+.toast {
+  position: absolute; left: 50%; bottom: 40px; transform: translate(-50%, 20px);
+  background: rgba(19,21,31,0.96); border: 1px solid var(--accent); color: var(--text);
+  padding: 9px 14px; border-radius: 12px; font-size: 0.8rem; font-weight: 700;
+  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 200;
+  width: max-content; max-width: 88%; text-align: center;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
