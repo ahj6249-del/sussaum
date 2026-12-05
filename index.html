@@ -157,22 +157,31 @@
       .title-gen-grid {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
+        gap: 6px;
         margin: 8px 0 12px 0;
+      }
+      @media (max-width: 360px) {
+        .title-gen-grid { grid-template-columns: repeat(2, 1fr); }
+      }
+      @media (min-width: 600px) {
+        .title-gen-grid { grid-template-columns: repeat(4, 1fr); }
       }
       .title-gen-card {
         background: var(--card-bg);
         border: 2px solid var(--card-border);
         border-radius: 12px;
-        padding: 8px 6px;
+        padding: 7px 5px;
         cursor: pointer;
         text-align: center;
         transition: all 0.2s;
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 3px;
+        justify-content: flex-start;
+        gap: 2px;
       }
+      .tgc-trait { font-size: 0.66rem; font-weight: 800; color: var(--success); margin-top: 3px; line-height: 1.15; }
+      .tgc-trait-desc { font-size: 0.6rem; color: var(--text-dim); line-height: 1.2; margin-top: 1px; word-break: keep-all; }
       .title-gen-card.selected {
         border-color: var(--primary);
         background: rgba(230,57,70,0.15);
@@ -960,7 +969,8 @@
               <div style="font-size: 0.9rem; font-weight: 800;">${g.name}</div>
               <div style="font-size: 0.65rem; color: var(--accent);">${g.type}</div>
               <div style="font-size: 0.72rem; color: var(--text-dim); margin-top: 2px;">⚔️ ${g.atk} | 🛡️ ${g.def}</div>
-              <div style="font-size: 0.6rem; color: var(--success); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%;">${g.trait.split(':')[0]}</div>
+              <div class="tgc-trait">${g.trait}</div>
+              <div class="tgc-trait-desc">${g.traitDesc}</div>
             </div>
           `;
         });
@@ -2102,7 +2112,8 @@
                 </div>
                 <div style="font-size:0.72rem; color:var(--text-dim); margin-top:2px;">
                   ⚔️ 공: <strong>${genStat.atk}</strong> | 🛡️ 방: <strong>${genStat.def}</strong> (Lv.${genStat.level})<br>
-                  <span style="color:var(--success); font-size:0.68rem;">${g.trait}</span>
+                  <span style="color:var(--success); font-size:0.68rem; font-weight:700;">${g.trait}</span>
+                  <span style="color:var(--text-dim); font-size:0.64rem;"> — ${g.traitDesc}</span>
                 </div>
               </div>
               <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-end;">
