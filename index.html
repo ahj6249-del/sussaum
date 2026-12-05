@@ -1103,12 +1103,12 @@
 
       // 적 군세 특성 (id 로 매칭)
       const ENEMY_TRAITS = {
-        '황건적 본진':   { id:'jabo',    desc:'3라운드마다 진격 확정' },
+        '황건적 본진':   { id:'jabo',    desc:'3라운드마다 진격 확정, 그 진격은 피해 1.45배' },
         '서량 기병대':   { id:'hwoong',  desc:'1라운드 진격 피해 2배, 이후 피해 -20%' },
-        '이각 군세':     { id:'gwaksa',  desc:'내가 쓴 명령을 다음 라운드에 따라함' },
+        '이각 군세':     { id:'gwaksa',  desc:'60% 확률로 내 명령을 따라 카운터' },
         '원술 군단':     { id:'wonsul',  desc:'내 체력 70% 이상이면 적 피해 +25%' },
         '건업 수군':     { id:'eombaek', desc:'카드가 3종만 0이어도 리필' },
-        '완성 수비대':   { id:'jangsu',  desc:'교착에서 적만 피해를 안 받음' },
+        '완성 수비대':   { id:'jangsu',  desc:'교착에서 적 피해 55% 경감' },
         '조위 정예':     { id:'hahuyeon',desc:'30% 확률로 2연타' },
         '오나라 도독부': { id:'yuksson', desc:'내 화계 카드를 1장 소모시킴' },
         '사마가문':      { id:'samaui',  desc:'5라운드마다 내 최대 체력 5% 감소' }
@@ -1212,10 +1212,12 @@
 
         // 황건 선봉: 3라운드마다 진격 확정
         if (ET2 === 'jabo' && ((state.roundCount || 0) + 1) % 3 === 0 && state.enemy.cards.adv > 0) {
+          state.enemyForceAdv = true;
           return 'adv';
         }
+        state.enemyForceAdv = false;
         // 책략 기습: 내가 쓴 명령을 따라함 (상성 카운터로)
-        if (ET2 === 'gwaksa' && state.lastPlayerCmd) {
+        if (ET2 === 'gwaksa' && state.lastPlayerCmd && Math.random() < 0.60) {
           const cnt = { 'adv': 'fir', 'def': 'adv', 'fln': 'def', 'fir': 'fln' };
           let c = cnt[state.lastPlayerCmd];
           if (c && state.enemy.cards[c] > 0) return c;
@@ -1898,6 +1900,11 @@
           if (ET === 'wonsul' && (state.player.hp / state.player.maxHp) >= 0.70) baseDmg *= 1.25;
           if (ET === 'hwoong') baseDmg *= (rn === 1 ? 2.0 : 0.80);
           if (ET === 'ryeopo2' && (state.enemy.hp / state.enemy.maxHp) <= 0.50) baseDmg *= 1.22;
+          // 황건 선봉: 확정 진격은 화력이 실린다
+          if (ET === 'jabo' && state.enemyForceAdv) {
+            baseDmg *= 1.45;
+            roundTitleNote += ' [황건 선봉 집중 돌격!]';
+          }
           pDmg = Math.round(baseDmg - (pGenStat.def * 0.4));
           pDmg = Math.max(12, pDmg);
           // 하후연 신속 병법: 30% 확률로 2연타
@@ -1933,8 +1940,8 @@
     if (GT.clashDmgTaken) pDmg = Math.round(pDmg * GT.clashDmgTaken);
     if (GT.dmgTaken) pDmg = Math.round(pDmg * GT.dmgTaken);
     if (GT.allDmg) eDmg = Math.round(eDmg * GT.allDmg);
-    // 적 특성: 장수(기습 돌파) — 교착에서 적만 피해 면제
-    if (ET === 'jangsu') eDmg = 0;
+    // 적 특성: 장수(기습 돌파) — 교착에서 적 피해 절반 경감
+    if (ET === 'jangsu') eDmg = Math.max(4, Math.round(eDmg * 0.45));
 
     if (state.items.shield > 0) {
       state.items.shield--;
