@@ -234,13 +234,13 @@
         </div>
       </div>
 
-      <!-- 5. 천하통일: 세력 선택 -->
+      <!-- 5. 천하통일: 장수 선택 -->
       <div id="screen-cp-lobby" class="screen">
         <button class="back-home" onclick="goHome()">‹ 메인으로</button>
         <div class="game-logo" style="font-size:2rem;">🏯 천하통일</div>
         <div class="game-subtitle">195년 군웅할거 · 51개 성 · 장수 한 명으로 난세를 살아라</div>
         <button class="btn" id="cp-continue" onclick="cpContinue()" style="margin:8px 0; display:none;">▶ 이어하기</button>
-        <div class="section-title" style="margin-top:4px;">⭐ 세력 선택 (새로 시작)</div>
+        <div class="section-title" style="margin-top:4px;">⭐ 장수 선택 (새로 시작) — 군주·신하·재야 누구든</div>
         <div class="cp-fac-list" id="cp-faction-list"></div>
       </div>
 
@@ -250,9 +250,10 @@
           <button class="cp-home-btn" onclick="cpExitToHome()">‹</button>
           <div class="stat-badge"><b id="cp-facbadge">세력</b></div>
           <div class="stat-badge">📅 <span id="cp-date">195년 1월</span></div>
-          <div class="stat-badge">💰 <span id="cp-gold">0</span></div>
-          <div class="stat-badge">🌾 <span id="cp-food">0</span></div>
-          <div class="stat-badge">🏯 <span id="cp-citycount">0</span></div>
+          <div class="stat-badge" id="cp-b1"></div>
+          <div class="stat-badge" id="cp-b2"></div>
+          <div class="stat-badge" id="cp-b3"></div>
+          <div class="stat-badge cp-ap" id="cp-b4"></div>
         </div>
         <div class="cp-map-wrap">
           <svg id="cp-map-svg" viewBox="0 0 410 460" preserveAspectRatio="xMidYMid meet"></svg>
@@ -263,6 +264,7 @@
             <button onclick="cpShowFactions()" aria-label="세력 현황">📊</button>
           </div>
         </div>
+        <div class="cp-hero-slot" id="cp-hero"></div>
         <div class="cp-panel" id="cp-panel"></div>
         <div class="cp-bottom">
           <button class="btn secondary cp-allauto" onclick="cpDelegateAll()">🤖 전체 위임</button>
@@ -335,7 +337,7 @@
           <div class="cp-pick-title" id="cp-confirm-title"></div>
           <div class="cp-report-line" id="cp-confirm-msg" style="margin:10px 0;"></div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-            <button class="btn secondary" onclick="cpConfirmAnswer(false)">취소</button>
+            <button class="btn secondary" id="cp-confirm-no" onclick="cpConfirmAnswer(false)">취소</button>
             <button class="btn" id="cp-confirm-yes" onclick="cpConfirmAnswer(true)">확인</button>
           </div>
         </div>
@@ -492,6 +494,7 @@
     <script src="js/arcade.js"></script>
     <script src="js/campaign-data.js"></script>
     <script src="js/campaign.js"></script>
+    <script src="js/campaign-hero.js"></script>
     <script src="js/home.js"></script>
   </body>
 </html>

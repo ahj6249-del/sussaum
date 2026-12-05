@@ -865,3 +865,42 @@ body, button, input { font-family: var(--font); }
 @keyframes terrflash { 0% { fill-opacity: 0.95; } 30% { fill-opacity: 0.2; } 50% { fill-opacity: 0.8; } 100% { fill-opacity: 0; } }
 .cp-terr-flash { fill: #fff; fill-opacity: 0; animation: terrflash 1.4s steps(7) 1; pointer-events: none; }
 .cp-map-wrap { background-color: #14261b; }
+/* ===== 장수제: 내 장수 ===== */
+.cp-hero-slot { flex-shrink: 0; padding: 6px 10px 0; }
+.cp-hero { background: #2a2140; border: 2px solid #000; box-shadow: 3px 3px 0 #000; padding: 5px 7px; display: flex; flex-direction: column; gap: 4px; }
+.cp-hero-top { display: flex; align-items: center; gap: 6px; }
+.cp-hero-chibi { cursor: pointer; flex-shrink: 0; }
+.cp-hero-chibi .chibi { animation: pxbob 0.8s steps(2) infinite; }
+.cp-hero-info { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.cp-hero-name { font-size: 0.9rem; font-weight: 900; }
+.cp-hero-name > span[style] { font-size: 0.7rem; margin-left: 3px; }
+.cp-hero-stat { font-size: 0.64rem; color: var(--text-dim); }
+.cp-hero-stat b { color: var(--text); }
+.cp-hero-stat a { color: #facc15; cursor: pointer; text-decoration: underline; }
+.cp-hero-stat small { color: var(--text-muted); }
+.cp-plus { color: #4ade80 !important; font-size: 0.55rem; }
+.cp-mission { font-size: 0.68rem; background: #3b2f12; border: 1px solid #000; padding: 2px 6px; color: #fde68a; }
+.cp-hero-acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.cp-cmd.hero { background: #3a2d5c; font-size: 0.68rem; padding: 4px 1px; }
+.cp-cmd.hero:hover:not(:disabled) { background: #4a3a74; }
+.cp-tag.me { background: #facc15; color: #000; }
+.cp-tag.rank { background: #7c3aed; color: #fff; }
+.cp-tag.gov { background: #0e7490; color: #fff; }
+.cp-friend { color: #f472b6; margin-left: 4px; font-weight: 800; }
+.cp-ap { color: #facc15; letter-spacing: -1px; }
+@keyframes mebob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+.cp-me-mark { animation: mebob 0.6s steps(2) infinite; pointer-events: none; }
+.cp-panel { max-height: 34%; }
+/* 장수 선택 로비 */
+.cp-lobby-group { border: 2px solid #000; border-left: 8px solid; box-shadow: 3px 3px 0 #000; background: #1f2335; padding: 5px 6px; }
+.cp-lobby-head { font-size: 0.85rem; margin-bottom: 4px; }
+.cp-lobby-head span { font-size: 0.62rem; color: var(--text-muted); }
+.cp-lobby-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.cp-lobby-gen {
+  background: #23273a; border: 2px solid #000; box-shadow: 2px 2px 0 #000; color: var(--text); font-family: var(--font);
+  display: flex; flex-direction: column; align-items: center; padding: 3px 1px; cursor: pointer; gap: 0;
+}
+.cp-lobby-gen:active { transform: translate(2px, 2px); box-shadow: none; }
+.cp-lobby-gen .cp-tag { margin: 0; }
+.cp-lg-name { font-size: 0.72rem; font-weight: 800; }
+.cp-lg-stat { font-size: 0.56rem; color: var(--text-muted); }
