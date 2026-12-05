@@ -1291,33 +1291,6 @@
 
         let trueCmd = state.aiNextCmd;
 
-        // 배제형 단서 체크: 적이 특정 카드를 0장 보유 중이면 100% 진짜 배제 단서 추가 가능
-        let zeroCards = ['adv', 'def', 'fln', 'fir'].filter(c => state.enemy.cards[c] === 0);
-        if (zeroCards.length > 0 && Math.random() < 0.6) {
-          let zeroCard = zeroCards[Math.floor(Math.random() * zeroCards.length)];
-          let exclusionTexts = {
-            'adv': '적 진격 물자가 바닥났다 → 진격은 나오지 않는다',
-            'def': '적 방어태세가 무너졌다 → 버티기는 나오지 않는다',
-            'fln': '적 기병대가 고립되었다 → 측면은 나오지 않는다',
-            'fir': '적 화공 물자가 바닥났다 → 화계는 나오지 않는다'
-          };
-          let exclusionBadge = {
-            'adv': '⚔️ 진격 배제',
-            'def': '🛡️ 버티기 배제',
-            'fln': '🐎 측면 배제',
-            'fir': '🔥 화계 배제'
-          };
-          state.currentClues.push({
-            cmd: zeroCard,
-            text: exclusionTexts[zeroCard],
-            badge: exclusionBadge[zeroCard],
-            isReal: true,
-            isExclusion: true,
-            scouted: true // 공개 정보이므로 기본 정찰된 상태
-          });
-          return;
-        }
-
         if (numClues === 1) {
           let isReal = Math.random() < acc;
           let hintedCmd = isReal ? trueCmd : getRandomOtherCmd(trueCmd);
@@ -1361,9 +1334,7 @@
         state.scoutTokens--;
         state.currentClues.forEach(c => {
           c.scouted = true;
-          if (!c.isExclusion) {
-            c.isReal = (c.cmd === state.aiNextCmd);
-          }
+          c.isReal = (c.cmd === state.aiNextCmd);
         });
         updateUI();
         addLog('🔍 간첩 정찰 완료! 첩보의 진위가 파악되었습니다.');
@@ -1460,7 +1431,7 @@
           let itemClass = '';
           if (c.scouted) {
             if (c.isReal) {
-              statusText = c.isExclusion ? '배제형 단서 (확실 🟢)' : '정찰결과: 진짜 단서 🟢';
+              statusText = '정찰결과: 진짜 단서 🟢';
               itemClass = 'verified-real';
             } else {
               statusText = '정찰결과: 페이크 🔴';
