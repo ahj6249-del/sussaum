@@ -954,32 +954,19 @@
       }
 
       function loadHighScore() {
+        // 최고 기록은 계정(meta)에 단일 저장한다
         try {
-          const saved = localStorage.getItem('sussaum_momentum_high');
-          if (saved) {
-            const data = JSON.parse(saved);
-            document.getElementById('high-wave').innerText = data.wave || 1;
-            document.getElementById('high-score').innerText = data.score || 0;
-          }
+          document.getElementById('high-wave').innerText = meta.bestWave || 1;
+          document.getElementById('high-score').innerText = meta.bestScore || 0;
         } catch(e) {}
         renderMetaBox();
         renderTitleGenerals();
       }
 
       function saveHighScore() {
-        try {
-          const saved = localStorage.getItem('sussaum_momentum_high');
-          let bestWave = state.wave;
-          let bestScore = state.score;
-          if (saved) {
-            const data = JSON.parse(saved);
-            if (data.score > bestScore) {
-              bestScore = data.score;
-              bestWave = Math.max(data.wave, state.wave);
-            }
-          }
-          localStorage.setItem('sussaum_momentum_high', JSON.stringify({ wave: bestWave, score: bestScore }));
-        } catch(e) {}
+        if (state.score > (meta.bestScore || 0)) meta.bestScore = state.score;
+        if (state.wave > (meta.bestWave || 1)) meta.bestWave = state.wave;
+        saveMeta(meta);
       }
 
       function showScreen(screenId) {
@@ -1414,6 +1401,7 @@
       }
 
       function openMetaShop() {
+        closeModal('overlay-gameover');
         renderMetaShop();
         openModal('overlay-meta');
       }
@@ -1421,6 +1409,10 @@
       function closeMetaShop() {
         closeModal('overlay-meta');
         renderMetaBox();
+        // 상점을 닫으면 타이틀로 (다음 판 준비)
+        loadHighScore();
+        renderTitleGenerals();
+        showScreen('screen-title');
       }
 
       function renderMetaShop() {
