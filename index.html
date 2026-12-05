@@ -1031,9 +1031,9 @@
 
       const bosses = {
         5:  { name: "동탁 군세", title: "폭군 승상", hp: 340, atk: 38, def: 18, readSkill: 0.45, genName: "동탁", genAtk: 46, genDef: 20, trait: "폭군의 위압" },
-        10: { name: "여포 군세", title: "천하무적 비장", hp: 1250, atk: 84, def: 33, readSkill: 0.34, genName: "여포", genAtk: 94, genDef: 31, trait: "귀신무쌍: 치명적 무력" },
-        15: { name: "조조 군세", title: "난세의 간웅", hp: 3100, atk: 122, def: 48, readSkill: 0.38, genName: "조조", genAtk: 138, genDef: 45, trait: "천하통일: 완벽한 통솔" },
-        20: { name: "여포 진군", title: "무쌍의 폭풍", hp: 6200, atk: 165, def: 64, readSkill: 0.42, genName: "여포", genAtk: 190, genDef: 58, trait: "무쌍난무: 압도적 무력" }
+        10: { name: "여포 군세", title: "천하무적 비장", hp: 650, atk: 60, def: 24, readSkill: 0.34, genName: "여포", genAtk: 68, genDef: 22, trait: "귀신무쌍: 치명적 무력" },
+        15: { name: "조조 군세", title: "난세의 간웅", hp: 950, atk: 84, def: 32, readSkill: 0.38, genName: "조조", genAtk: 96, genDef: 30, trait: "천하통일: 완벽한 통솔" },
+        20: { name: "여포 진군", title: "무쌍의 폭풍", hp: 1400, atk: 108, def: 42, readSkill: 0.42, genName: "여포", genAtk: 124, genDef: 38, trait: "무쌍난무: 압도적 무력" }
       };
 
       const normalEnemies = [
@@ -1067,12 +1067,12 @@
           let info = normalEnemies[(w - 1) % normalEnemies.length];
           // 난이도 곡선: 1~5웨이브는 기존 그대로, 6웨이브부터 가파르게 상승
           let over = Math.max(0, w - 5);
-          let hpVal = 100 + w * 28 + over * 38 + over * over * 9;
+          let hpVal = 100 + w * 28 + over * 16 + over * over * 1.8;
           let atkVal = 20 + w * 4 + over * 2;
-          let defVal = 6 + Math.floor(w * 1.6) + Math.floor(over * 1.15);
+          let defVal = 6 + Math.floor(w * 1.6) + Math.floor(over * 1);
           let readVal = Math.min(0.42, 0.28 + (w - 1) * 0.010);
-          let genAtkVal = 20 + Math.floor(w * 4.5) + over * 3;
-          let genDefVal = 7 + Math.floor(w * 1.5) + Math.floor(over * 1);
+          let genAtkVal = 20 + Math.floor(w * 4.5) + over * 2;
+          let genDefVal = 7 + Math.floor(w * 1.5) + Math.floor(over * 0.8);
           state.enemy = {
             name: `${info[0]} (Lv.${w})`, title: info[1], hp: hpVal, maxHp: hpVal, atk: atkVal, def: defVal, level: w, cards: ecards, readSkill: readVal,
             generalName: info[1].split(" ")[0], generalAtk: genAtkVal, generalDef: genDefVal, generalTrait: info[4]
@@ -1645,7 +1645,7 @@
         let pAtkVal = pGenStat.atk + Math.floor(state.player.atk * 0.3);
         let eAtkVal = state.enemy.generalAtk + Math.floor(state.enemy.atk * 0.3);
         // 적 타격 배율: 5웨이브까지 1.0, 이후 웨이브마다 상승 (읽기 대신 타격으로 압박)
-        let eDmgMul = 1 + Math.max(0, state.wave - 5) * 0.045;
+        let eDmgMul = 1 + Math.max(0, state.wave - 5) * 0.020;
 
         const matchupNames = {
           'adv': '진격 > 버티기',
