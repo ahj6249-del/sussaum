@@ -904,3 +904,9 @@ body, button, input { font-family: var(--font); }
 .cp-lobby-gen .cp-tag { margin: 0; }
 .cp-lg-name { font-size: 0.72rem; font-weight: 800; }
 .cp-lg-stat { font-size: 0.56rem; color: var(--text-muted); }
+/* 가족 */
+.cp-tag.fam { background: #db2777; color: #fff; }
+.cp-tag.fem { background: #f9a8d4; color: #000; }
+.cp-cmd.hero.fam { background: #5b2342; }
+.cp-pick-title small { font-size: 0.7rem; color: var(--text-muted); }
+.cp-kid { display: inline-flex; align-items: flex-end; }

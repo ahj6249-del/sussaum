@@ -38,7 +38,9 @@ const CP_ADJ = {};    // 이웃 성
       def: ag ? ag.def : def,
       int: ag ? (CP_INT_OF[id] || 60) : intel,
       ruler: !!rulers[id],
-      startFaction: fac, startCity: city
+      startFaction: fac, startCity: city,
+      female: CP_FEMALE.includes(id),
+      born: CP_BORN[id] || (CP_FEMALE.includes(id) ? 176 : 165) + Math.floor(chibiHash(id)() * 14)
     };
   });
   CP_CITIES_RAW.forEach(r => {
@@ -73,6 +75,7 @@ function cpNewGame(pid) {
       loyalty: g.ruler || CP_KIN[id] === g.startFaction ? 100 : 68 + cpRand(28)
     };
   }
+  cpFamilyInit(s);
   return s;
 }
 
@@ -80,6 +83,12 @@ function cpNewGame(pid) {
 function cpMigrate(s) {
   if (!s) return s;
   for (const id in s.cities) if (s.cities[id].order == null) s.cities[id].order = s.cities[id].owner ? 60 : 50;
+  // 나중에 추가된 장수
+  for (const id in CPG) if (!s.gens[id] && !CPG[id].extra) {
+    s.gens[id] = { faction: CPG[id].startFaction, city: CPG[id].startCity, prisoner: false, acted: false, loyalty: 75 };
+    if (s.gens[id].faction && !(s.factions[s.gens[id].faction] || {}).alive) s.gens[id].faction = null;
+  }
+  if (!s.kids) cpFamilyInit(s, true);
   for (const id in s.gens) if (s.gens[id].loyalty == null) s.gens[id].loyalty = CPG[id] && CPG[id].ruler ? 100 : 75;
   // 세력제(v2) 저장 → 장수제: 그 세력의 군주로
   if (!s.pid) { s.pid = CP_FACTIONS[s.player] ? CP_FACTIONS[s.player].ruler : Object.keys(s.gens)[0]; }
@@ -123,7 +132,7 @@ function cpSortBy(ids, key) { return ids.slice().sort((a, b) => CPG[b][key] - CP
 function cpBest(ids, key) { return cpSortBy(ids, key)[0]; }
 function cpFmt(n) { return n >= 10000 ? (n / 10000).toFixed(1) + '만' : String(Math.round(n)); }
 function cpNews(msg) { cp.news.push(msg); }
-function cpIsKin(id) { const g = cp.gens[id]; return CPG[id].ruler || (g && CP_KIN[id] && CP_KIN[id] === g.faction); }
+function cpIsKin(id) { const g = cp.gens[id]; return CPG[id].ruler || (g && g.faction && ((CP_KIN[id] && CP_KIN[id] === g.faction) || g.kin === g.faction)); }
 function cpFacSpan(f) { return `<span style="color:${cpFacColor(f)}">${cpFacName(f)}</span>`; }
 // 부장 보정: 무력·통솔의 15%를 주장에게 더한다
 function cpSubBonus(subs, key) { return (subs || []).reduce((s, id) => s + Math.floor(CPG[id][key] * 0.15), 0); }
@@ -413,6 +422,9 @@ function cpGenRow(id, opts) {
   const g = CPG[id], st = cp.gens[id];
   const tags = [];
   if (id === cp.pid) tags.push('<span class="cp-tag me">나</span>');
+  if (st && st.spouse === cp.pid) tags.push('<span class="cp-tag fam">배우자</span>');
+  if (cp.extraGens && cp.extraGens[id] && (cp.extraGens[id].father === cp.pid || cp.extraGens[id].mother === cp.pid)) tags.push('<span class="cp-tag fam">자식</span>');
+  if (g.female) tags.push('<span class="cp-tag fem">♀</span>');
   if (g.ruler) tags.push('<span class="cp-tag ruler">군주</span>');
   else if (cpIsKin(id)) tags.push('<span class="cp-tag kin">일족</span>');
   if (st && st.prisoner) tags.push('<span class="cp-tag pris">포로</span>');
@@ -963,6 +975,7 @@ function cpFinishMonth() {
     }
   }
   cpMonthlyEvents();
+  cpFamilyMonthly();
   // 중립 성은 조금씩 병사를 모은다
   for (const id in cp.cities) {
     const c = cp.cities[id];
@@ -999,7 +1012,7 @@ function cpFinishMonth() {
   const r = cpRole();
   if (r === 'officer' && cp.me.mission) lines.push(`📜 이번 달 임무: <b>${CP_CITY[cp.me.mission.city].name} ${CP_MISSION_NAMES[cp.me.mission.kind]}</b>`);
   const foot = cp.player ? `금 ${Math.round(cp.factions[cp.player].gold)} · 군량 ${cpFmt(cp.factions[cp.player].food)}` : `내 금 ${Math.round(cp.me.gold)} · 공적 ${cp.me.merit} · 명성 ${cp.me.fame}`;
-  cpReport(`📜 ${cp.year}년 ${cp.month}월`, [...lines, `<span style="color:var(--text-muted)">${foot}</span>`], () => cpCheckPrisoner());
+  cpReport(`📜 ${cp.year}년 ${cp.month}월`, [...lines, `<span style="color:var(--text-muted)">${foot}</span>`], () => cpCheckPrisoner(cpFamilyAfterMonth));
 }
 
 // 계절 사건

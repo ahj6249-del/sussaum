@@ -230,3 +230,136 @@ const CP_INT_OF = {
 
 // 중립 성 수비대장 (장수가 없는 성을 지킬 때)
 const CP_GARRISON = { id: 'garrison', name: '수비대장', atk: 24, def: 12, int: 30 };
+
+// ---------------------------------------------------------------------
+// 장수 추가 (역사 인물, 능력치는 이 게임 기준으로 직접 정함)
+// ---------------------------------------------------------------------
+CP_GENERALS_RAW.push(
+  // 조조
+  ['caoang',    '조앙',   'cao', 'qiao',     32, 16, 55],
+  ['xunyou',    '순유',   'cao', 'xuchang',  12, 14, 90],
+  ['manchong',  '만총',   'cao', 'chenliu',  20, 17, 80],
+  ['lidian',    '이전',   'cao', 'puyang',   30, 18, 72],
+  ['yuejin',    '악진',   'cao', 'chenliu',  38, 16, 45],
+  ['caochun',   '조순',   'cao', 'qiao',     33, 18, 55],
+  ['renjun',    '임준',   'cao', 'xuchang',  14, 14, 72],
+  ['maojie',    '모개',   'cao', 'xuchang',  12, 14, 74],
+  ['bianshi',   '변씨',   'cao', 'xuchang',   6, 10, 72],
+  // 원소
+  ['yuanxi',    '원희',   'yuan', 'nanpi',    24, 14, 52],
+  ['yuanshang', '원상',   'yuan', 'ye',       30, 14, 55],
+  ['guotu',     '곽도',   'yuan', 'ye',       12, 12, 72],
+  ['fengji',    '봉기',   'yuan', 'ye',       12, 12, 74],
+  ['xuyou',     '허유',   'yuan', 'ye',       10, 12, 82],
+  ['chunyuqiong','순우경','yuan', 'ye',       30, 15, 40],
+  ['quyi',      '국의',   'yuan', 'pingyuan', 37, 18, 55],
+  ['zhenji',    '견씨',   'yuan', 'ye',        5,  8, 76],
+  // 공손찬
+  ['tianyu',    '전예',   'gongsun', 'beiping', 26, 18, 75],
+  ['gongsunxu', '공손속', 'gongsun', 'beiping', 22, 14, 45],
+  ['tiankai',   '전해',   'gongsun', 'ji',      28, 15, 40],
+  // 유비
+  ['guanping',  '관평',   'liu', 'xiapi', 34, 17, 60],
+  ['mifang',    '미방',   'liu', 'xiapi', 22, 12, 40],
+  ['chendao',   '진도',   'liu', 'xiapi', 32, 19, 55],
+  ['ganfuren',  '감부인', 'liu', 'xiapi',  6,  8, 64],
+  ['mifuren',   '미부인', 'liu', 'xiapi',  6,  8, 62],
+  // 여포
+  ['houcheng',  '후성',   'lvbu', 'xiaopei', 28, 14, 35],
+  ['songxian',  '송헌',   'lvbu', 'xiaopei', 27, 14, 30],
+  ['weixu',     '위속',   'lvbu', 'xiaopei', 29, 14, 32],
+  ['diaochan',  '초선',   'lvbu', 'xiaopei', 10, 10, 80],
+  // 원술
+  ['qiaorui',   '교유',   'yuanshu', 'shouchun', 28, 15, 35],
+  ['yanghong',  '양홍',   'yuanshu', 'shouchun', 10, 10, 72],
+  ['liuxun',    '유훈',   'yuanshu', 'lujiang',  24, 14, 45],
+  ['chenlan',   '진란',   'yuanshu', 'runan',    27, 14, 40],
+  // 손책
+  ['sunquan',   '손권',   'sun', 'wu',     28, 18, 85],
+  ['zhuzhi',    '주치',   'sun', 'wu',     28, 17, 62],
+  ['lvfan',     '여범',   'sun', 'jianye', 18, 16, 72],
+  ['zhanghong', '장굉',   'sun', 'wu',      8, 12, 88],
+  ['jiangqin',  '장흠',   'sun', 'jianye', 34, 16, 55],
+  ['chenwu',    '진무',   'sun', 'jianye', 36, 16, 40],
+  ['dongxi',    '동습',   'sun', 'jianye', 36, 15, 38],
+  ['lingcao',   '능조',   'sun', 'jianye', 35, 15, 40],
+  ['sunben',    '손분',   'sun', 'jianye', 26, 15, 45],
+  ['sunshangxiang','손상향','sun', 'wu',   32, 15, 55],
+  ['wuguotai',  '오국태', 'sun', 'wu',      5, 10, 72],
+  // 유표
+  ['liuqi',     '유기',   'biao', 'xiangyang', 15, 12, 60],
+  ['liucong',   '유종',   'biao', 'xiangyang', 10, 10, 50],
+  ['kuaiyue',   '괴월',   'biao', 'xiangyang', 12, 14, 88],
+  ['zhangyun',  '장윤',   'biao', 'jiangling', 30, 16, 50],
+  ['liupan',    '유반',   'biao', 'changsha',  34, 15, 40],
+  ['yiji',      '이적',   'biao', 'xiangyang', 10, 12, 78],
+  ['wangcan',   '왕찬',   'biao', 'xiangyang',  8, 10, 86],
+  ['caifuren',  '채부인', 'biao', 'xiangyang',  5, 10, 68],
+  // 유장
+  ['liyan',     '이엄',   'zhang', 'chengdu',   36, 20, 75],
+  ['wuyi',      '오의',   'zhang', 'chengdu',   34, 18, 62],
+  ['zhangsong', '장송',   'zhang', 'chengdu',   10, 10, 90],
+  ['mengda',    '맹달',   'zhang', 'chengdu',   33, 16, 70],
+  ['lengbao',   '냉포',   'zhang', 'zitong',    35, 16, 45],
+  ['dengxian',  '등현',   'zhang', 'zitong',    30, 15, 45],
+  ['liugui',    '유괴',   'zhang', 'jiangzhou', 28, 16, 45],
+  ['zhangyi',   '장익',   'zhang', 'jiangzhou', 30, 18, 60],
+  // 장로
+  ['zhangwei',  '장위',   'lu', 'hanzhong', 30, 15, 40],
+  ['yangren',   '양임',   'lu', 'hanzhong', 33, 16, 50],
+  ['yangsong',  '양송',   'lu', 'hanzhong',  8,  8, 40],
+  // 마등
+  ['maxiu',     '마휴',   'ma', 'wuwei', 30, 14, 40],
+  ['matie',     '마철',   'ma', 'wuwei', 30, 14, 38],
+  ['hansui',    '한수',   'ma', 'wuwei', 34, 18, 72],
+  ['chenggongying','성공영','ma', 'wuwei', 28, 15, 62],
+  ['wangyi',    '왕이',   'ma', 'tianshui', 26, 15, 72],
+  // 이각
+  ['fanchou',   '번주',   'li', 'changan', 34, 14, 30],
+  ['duanwei',   '단외',   'li', 'changan', 28, 16, 50],
+  // 재야
+  ['zhoucang',  '주창',   null, 'runan',     34, 14, 30],
+  ['liaohua',   '요화',   null, 'xiangyang', 30, 15, 55],
+  ['huaxin',    '화흠',   null, 'chaisang',  10, 12, 80],
+  ['chendeng',  '진등',   null, 'xiapi',     15, 14, 85],
+  ['xusheng',   '서성',   null, 'lujiang',   36, 18, 70],
+  ['daqiao',    '대교',   null, 'lujiang',    5,  8, 66],
+  ['xiaoqiao',  '소교',   null, 'lujiang',    5,  8, 70],
+  ['huangyueying','황월영',null, 'xiangyang', 15, 14, 90],
+  ['zhurong',   '축융',   null, 'yunnan',    36, 15, 40],
+  ['caiyan',    '채염',   null, 'changan',    5,  8, 88],
+  ['zhangchunhua','장춘화',null, 'henei',     18, 12, 70],
+  ['fanshi',    '번씨',   null, 'guiyang',    5,  8, 60]
+);
+
+// 여성 장수
+const CP_FEMALE = ['bianshi', 'zhenji', 'ganfuren', 'mifuren', 'diaochan', 'sunshangxiang', 'wuguotai', 'caifuren',
+  'wangyi', 'daqiao', 'xiaoqiao', 'huangyueying', 'zhurong', 'caiyan', 'zhangchunhua', 'fanshi'];
+
+// 태어난 해 (없으면 이름으로 정한 165~179년)
+const CP_BORN = {
+  caocao: 155, xiahoudun: 157, xiahouyuan: 160, dianwei: 160, caoren: 168, xuchu: 170, xunyu: 163, guojia: 170,
+  yujin: 160, caohong: 170, chengyu: 150, yuanshao: 154, zhanghe: 167, tianfeng: 150, jushou: 155, yuantan: 173,
+  gongsunzan: 152, zhaoyun: 168, liubei: 161, guanyu: 160, zhangfei: 165, lvbu: 161, chengong: 155, zhangliao: 169,
+  yuanshu: 155, sunce: 175, zhouyu: 175, chengpu: 150, huanggai: 150, taishici: 166, lvmeng: 178, zhangzhao: 156,
+  liubiao: 142, huangzhong: 148, weiyan: 175, ganning: 175, liuzhang: 162, fazheng: 176, zhanglu: 160, mateng: 156,
+  machao: 176, pangde: 170, madai: 180, jiaxu: 147, zhugeliang: 181, simayi: 179, jiangwei: 180, pangtong: 179,
+  xushu: 170, lusu: 172, luxun: 183, xuhuang: 165, kongrong: 153, menghuo: 180, caoang: 177, sunquan: 182,
+  guanping: 178, yuanxi: 176, yuanshang: 178, liuqi: 175, liucong: 180, zhuzhi: 156, xusheng: 175,
+  bianshi: 160, zhenji: 183, ganfuren: 175, mifuren: 178, diaochan: 176, sunshangxiang: 180, wuguotai: 160,
+  caifuren: 170, wangyi: 175, daqiao: 180, xiaoqiao: 182, huangyueying: 182, zhurong: 180, caiyan: 177,
+  zhangchunhua: 185, fanshi: 178
+};
+
+// 195년에 이미 부부인 사람들 [남편, 아내]
+const CP_COUPLES = [['caocao', 'bianshi'], ['liubei', 'ganfuren'], ['liubiao', 'caifuren'], ['mateng', 'wangyi']];
+
+// 195년에 아직 어린 아이들 [id, 이름, 아버지, 어머니, 태어난 해, 딸?, 다 크면 무력·통솔·지력]
+const CP_START_KIDS = [
+  ['caopi',    '조비', 'caocao',   'bianshi', 187, false, [26, 16, 80]],
+  ['caozhang', '조창', 'caocao',   'bianshi', 189, false, [40, 17, 40]],
+  ['caozhi',   '조식', 'caocao',   'bianshi', 192, false, [12, 10, 90]],
+  ['guanxing', '관흥', 'guanyu',   null,      190, false, [38, 17, 55]],
+  ['zhangbao', '장포', 'zhangfei', null,      190, false, [38, 16, 40]],
+  ['guanyinping','관은병','guanyu', null,     193, true,  [30, 14, 55]]
+];

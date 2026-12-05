@@ -44,6 +44,10 @@ const CHIBI_LOOKS = {
   pangtong:  { hat: 'scholar', hatColor: '#3f2a14', beard: 'short', weapon: 'none', eyes: 'happy', robe: true, color: '#78716c' },
   guojia:    { hat: 'topknot', weapon: 'fan', eyes: 'happy', robe: true, color: '#60a5fa' },
   '동탁':    { skin: '#f3c9a3', hat: 'crown', beard: 'bushy', weapon: 'sword', eyes: 'fierce', color: '#7f1d1d' },
+  sunshangxiang: { hat: 'bun', hatColor: '#ef4444', weapon: 'bow', eyes: 'happy', color: '#dc2626' },
+  zhurong:   { skin: '#c68a5e', hat: 'bun', hatColor: '#f59e0b', weapon: 'spear', eyes: 'fierce', color: '#b45309' },
+  diaochan:  { hat: 'bun', hatColor: '#f472b6', weapon: 'fan', eyes: 'calm', robe: true, color: '#db2777' },
+  huangyueying: { hat: 'bun', hatColor: '#a16207', hair: '#7c4a1e', weapon: 'fan', eyes: 'happy', robe: true, color: '#65a30d' },
   jiaxu:     { hat: 'scholar', hatColor: '#111827', beard: 'short', weapon: 'none', eyes: 'calm', robe: true, color: '#374151' }
 };
 
@@ -92,6 +96,17 @@ function chibiLook(g) {
   const base = { skin: '#ffdcc0', hair: '#1b1b1b', hat: 'none', hatColor: '#b91c1c', beard: 'none', weapon: 'none', eyes: 'normal', robe: false, extra: '' };
   const auto = CHIBI_LOOKS[g.id] ? {} : chibiAutoLook(g);
   const look = Object.assign(base, auto, CHIBI_LOOKS[g.id] || {});
+  // 여성·아이 (천하통일 장수 정보에서 성별을 찾는다)
+  const meta = (typeof CPG !== 'undefined' && CPG[g.id]) || {};
+  if ((g.female || meta.female) && !CHIBI_LOOKS[g.id]) {
+    const r = chibiHash((g.id || 'f') + 'f');
+    const pick = arr => arr[Math.floor(r() * arr.length)];
+    Object.assign(look, { hat: 'bun', beard: 'none', robe: (g.atk || meta.atk || 0) < 28,
+      weapon: (g.atk || meta.atk || 0) >= 28 ? pick(['sword', 'twin', 'spear']) : pick(['none', 'fan', 'none']),
+      eyes: pick(['happy', 'normal', 'calm']), hair: pick(['#1b1b1b', '#2b1d14', '#3b2a1a']),
+      hatColor: pick(['#f472b6', '#facc15', '#a78bfa', '#f87171', '#34d399']) });
+  }
+  if (g.kid) Object.assign(look, { hat: 'kid', beard: 'none', weapon: 'none', robe: true, eyes: 'happy', girl: !!g.female, hatColor: '#f472b6' });
   if (!look.beardColor) look.beardColor = look.hair;
   // 천하통일에서는 세력 색으로 옷을 입힌다
   look.color = g.color || look.color || '#64748b';
@@ -275,6 +290,23 @@ function pxHead(cv, look) {
       cv.rows([[4, 6, 17], [5, 6, 17]], hc);
       cv.pts([[18, 5], [19, 6], [20, 6], [19, 7], [20, 8]], hc);       // 매듭 꼬리
       break;
+    case 'bun':
+      cv.rows([[0, 10, 13], [1, 9, 14]], hair);                        // 쪽머리
+      hairTop();
+      for (let y = 5; y <= 14; y++) cv.pts([[5, y], [18, y]], hair);   // 긴 머리
+      cv.pts([[4, 11], [4, 12], [4, 13], [19, 11], [19, 12], [19, 13]], hair);
+      cv.pts([[14, 0], [15, 0], [16, 1], [8, 1]], hc);                 // 비녀·꽃
+      cv.p(15, 1, PX_GOLD);
+      break;
+    case 'kid':
+      hairTop();
+      cv.pts([[11, 1], [12, 0], [12, 1], [13, 0]], hair);              // 삐친 머리
+      cv.pts([[7, 3], [16, 3]], hair);
+      if (look.girl) {                                                 // 양갈래 머리 + 리본
+        cv.rows([[3, 3, 5], [4, 3, 5], [5, 4, 5], [3, 18, 20], [4, 18, 20], [5, 18, 19]], hair);
+        cv.pts([[5, 2], [18, 2]], hc);
+      }
+      break;
     case 'topknot':
       cv.rows([[0, 10, 13], [1, 10, 13]], hair);
       cv.rect(9, 1, 6, 1, PX_GOLD);
@@ -319,7 +351,7 @@ function pxFace(cv, look) {
       cv.pts([[9, 11], [10, 11], [13, 11], [14, 11]], bc);  // 콧수염
       cv.pts([[11, 13], [12, 13], [11, 14]], bc);           // 염소수염
     }
-    cv.pts([[11, 11], [12, 11]], '#9b3b3b');                // 입
+    cv.pts([[11, 11], [12, 11]], look.hat === 'bun' ? '#e11d48' : '#9b3b3b');  // 입
   }
 }
 

@@ -124,7 +124,7 @@ function openCampaign() {
   groups.push({ key: null, name: '재야', color: '#a8a29e' });
   const list = document.getElementById('cp-faction-list');
   list.innerHTML = groups.map(gr => {
-    const ids = Object.keys(CPG).filter(id => CPG[id].startFaction === gr.key)
+    const ids = Object.keys(CPG).filter(id => CPG[id].startFaction === gr.key && !CPG[id].extra)
       .sort((a, b) => (CPG_BASE[b].ruler ? 1 : 0) - (CPG_BASE[a].ruler ? 1 : 0) || (CPG[b].atk + CPG[b].int) - (CPG[a].atk + CPG[a].int));
     const desc = gr.key ? CP_FACTIONS[gr.key].desc : '어느 세력에도 속하지 않은 인재들. 사관하거나 거병해 보세요';
     return `<div class="cp-lobby-group" style="border-left-color:${gr.color}">
@@ -132,10 +132,10 @@ function openCampaign() {
       <div class="cp-lobby-grid">${ids.map(id => {
         const g = CPG[id];
         return `<button class="cp-lobby-gen" onclick="cpPickHero('${id}')">
-          ${chibiSVG({ id, atk: g.atk, int: g.int, ruler: CPG_BASE[id].ruler, color: gr.color }, 40)}
+          ${chibiSVG({ id, atk: g.atk, int: g.int, ruler: CPG_BASE[id].ruler, female: g.female, color: gr.color }, 40)}
           <span class="cp-lg-name">${g.name}</span>
           ${CPG_BASE[id].ruler ? '<span class="cp-tag ruler">군주</span>' : ''}
-          <span class="cp-lg-stat">무${g.atk} 지${g.int}</span>
+          <span class="cp-lg-stat">${g.female ? '♀ ' : ''}무${g.atk} 지${g.int}</span>
         </button>`;
       }).join('')}</div>
     </div>`;
@@ -163,6 +163,7 @@ function cpStartNew(pid) {
   const save = cpLoad();
   const go = () => {
     for (const k in CP_FACTIONS) if (k.startsWith('pc_')) delete CP_FACTIONS[k];
+    cpClearExtras();
     cp = cpNewGame(pid);
     cpApplyBonuses();
     cpSyncRole();
@@ -188,6 +189,7 @@ function cpContinue() {
   cp = cpLoad();
   if (!cp) return;
   cpRestoreCustom();
+  cpRestoreExtras();
   cpApplyBonuses();
   cpSyncRole();
   cpSel = cpMyGen().city;
@@ -244,6 +246,7 @@ function cpHeroPanel() {
         <div class="cp-hero-name">${g.name} ${cpRoleLabel()} ${st.faction ? cpFacSpan(st.faction) : ''}</div>
         <div class="cp-hero-stat">무 <b>${g.atk}</b>${plus('atk')} · 통 <b>${g.def}</b>${plus('def')} · 지 <b>${g.int}</b>${plus('int')} · 📍<a onclick="cpSelectCity('${here}')">${CP_CITY[here].name}</a></div>
         <div class="cp-hero-stat">${meritTxt} 📣 명성 ${cp.me.fame} · ⚡ 행동력 <b>${cp.me.ap}</b>/${CP_AP}</div>
+        <div class="cp-hero-stat">🎂 ${cpAge(id)}세${cpSpouse(id) ? ` · 💍 ${CPG[cpSpouse(id)].name}` : ''}${cpKidsOf(id).length ? ` · 👶 ${cpKidsOf(id).length}` : ''}${cpAllKidsOf(id).filter(x => CPG[x]).length ? ` · 🎓 ${cpAllKidsOf(id).filter(x => CPG[x]).length}` : ''}</div>
       </div>
     </div>`;
   if (r === 'officer' && cp.me.mission) {
@@ -255,6 +258,7 @@ function cpHeroPanel() {
     return html;
   }
   const acts = [['train', '🏋️ 단련'], ['search', '🔎 탐색'], ['visit', '🍶 교류'], ['go', '🚶 이동']];
+  if (!cpSpouse(id)) acts.push(['marry', '💍 구혼']);
   if (r === 'officer') {
     acts.push(['mission', '📜 임무']);
     if (rk >= 1) acts.push(['propose', '🗣️ 진언']);
@@ -264,8 +268,9 @@ function cpHeroPanel() {
     if (c.owner) acts.push(['serve', '🙇 사관']);
     if (!c.owner) acts.push(['raise', '🚩 거병']);
   }
+  acts.push(['family', '👪 가족']);
   html += `<div class="cp-hero-acts">${acts.map(([k, l]) =>
-    `<button class="cp-cmd hero" ${cp.me.ap > 0 ? '' : 'disabled'} onclick="cpHero('${k}')">${l}</button>`).join('')}</div></div>`;
+    `<button class="cp-cmd hero${k === 'family' ? ' fam' : ''}" ${cp.me.ap > 0 || k === 'family' ? '' : 'disabled'} onclick="cpHero('${k}')">${l}</button>`).join('')}</div></div>`;
   return html;
 }
 
@@ -284,7 +289,9 @@ function cpHeroDone(msg, report) {
 
 function cpHero(kind) {
   const id = cp.pid, me = cp.me, st = cpMyGen(), here = st.city, c = cp.cities[here];
+  if (kind === 'family') { cpShowFamily(); return; }
   if (me.ap <= 0) { showToast('⚡ 이번 달 행동력을 다 썼습니다'); return; }
+  if (kind === 'marry') { cpHeroMarry(); return; }
   if (kind === 'train') {
     cpPicker('🏋️ 단련', '경험이 100 쌓이면 능력치가 1 오릅니다 (최대 +20)', Object.keys(CP_STAT_NAMES).map(k => ({
       html: `<span class="cp-pi-main">${CP_STAT_NAMES[k]}</span><span class="cp-pi-side">지금 ${CPG[id][k]} · 경험 ${me.exp[k]}/100</span>`,
