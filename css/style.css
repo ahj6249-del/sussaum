@@ -667,14 +667,15 @@
 .cp-city-label { font-size: 9px; fill: #d6d3d1; text-anchor: middle; font-weight: 700; paint-order: stroke; stroke: #000; stroke-width: 2.4px; pointer-events: none; }
 .cp-city-label.mine { fill: #fff; font-size: 9.5px; }
 .cp-panel { flex: 0 1 auto; max-height: 46%; overflow-y: auto; padding: 8px 10px 4px; display: flex; flex-direction: column; gap: 5px; }
-.cp-endturn { margin: 4px 10px 0; width: auto; min-height: 42px; flex-shrink: 0; }
+.cp-bottom { display: grid; grid-template-columns: 1fr 2fr; gap: 6px; margin: 4px 10px 0; flex-shrink: 0; }
+.cp-bottom .btn { min-height: 42px; font-size: 0.9rem; }
 .cp-hint { text-align: center; font-size: 0.78rem; color: var(--text-muted); padding: 10px; }
 .cp-city-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .cp-city-title { font-size: 1.05rem; font-weight: 900; }
 .cp-owner { font-size: 0.66rem; font-weight: 800; color: #fff; padding: 1px 7px; border-radius: 8px; text-shadow: 0 1px 1px rgba(0,0,0,0.5); }
 .cp-neigh { font-size: 0.64rem; color: var(--text-muted); flex-basis: 100%; }
 .cp-neigh span { cursor: pointer; font-weight: 700; margin-right: 3px; }
-.cp-city-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; font-size: 0.62rem; color: var(--text-dim); }
+.cp-city-stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; font-size: 0.62rem; color: var(--text-dim); }
 .cp-city-stats span { background: rgba(255,255,255,0.04); border-radius: 6px; padding: 3px 2px; text-align: center; }
 .cp-city-stats b { display: block; color: var(--text); font-size: 0.78rem; }
 .cp-cmd-title, .cp-sub { font-size: 0.72rem; font-weight: 800; color: var(--accent); margin-top: 2px; }
@@ -734,8 +735,43 @@
 .cpb-cards { display: flex; justify-content: space-between; gap: 6px; font-size: 0.7rem; background: rgba(255,255,255,0.03); border-radius: 6px; padding: 4px 6px; }
 .cpb-cards span { margin-left: 3px; }
 .cpb-log { flex: 1 1 auto; min-height: 3em; overflow-y: auto; }
-.cpb-retreat { margin-top: 6px; min-height: 36px; font-size: 0.8rem; }
 .general-mini-card { position: relative; }
 .gm-chibi { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); opacity: 0.95; pointer-events: none; }
 .tgc-chibi { display: flex; justify-content: center; margin-bottom: 1px; }
 .codex-open { display: flex; gap: 8px; align-items: center; }
+
+/* ===== 천하통일 v2: 지도 도구, 충성, 부장, 일기토 ===== */
+.cp-map-wrap { touch-action: none; overflow: hidden; }
+.cp-map-tools { position: absolute; right: 6px; top: 6px; display: flex; flex-direction: column; gap: 4px; }
+.cp-map-tools button {
+  width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--card-border); background: rgba(19,21,31,0.85);
+  color: var(--text); font-size: 1rem; font-weight: 900; cursor: pointer; font-family: var(--font);
+}
+.cp-city-sold { font-size: 6.5px; fill: #a8a29e; text-anchor: middle; pointer-events: none; display: none; paint-order: stroke; stroke: #000; stroke-width: 1.6px; }
+#cp-map-svg.zoomed .cp-city-sold { display: block; }
+.cp-unrest { font-size: 11px; font-weight: 900; fill: #ef4444; paint-order: stroke; stroke: #000; stroke-width: 2px; }
+.cp-loy { font-weight: 800; margin-left: 2px; }
+.cp-tag.kin { background: #0e7490; color: #fff; }
+.cp-pick-item.picked { border-color: var(--accent); background: rgba(244,162,97,0.18); box-shadow: inset 0 0 0 1px var(--accent); }
+.cp-pick-item:disabled { opacity: 0.4; }
+.cp-fac-row { display: flex; align-items: center; gap: 4px; }
+.cp-fac-row > span:last-child { margin-left: auto; font-size: 0.7rem; color: var(--text-dim); }
+.cpb-chibi { display: flex; flex-direction: column; align-items: center; }
+.cpb-subs { display: flex; gap: 0; margin-top: -4px; }
+.cpb-name small { font-size: 0.62rem; color: var(--accent); }
+.cpb-extra { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+.cpb-extra .btn { min-height: 36px; font-size: 0.8rem; }
+.cpd-box { max-width: 360px; }
+.cpd-arena { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 8px 0; }
+.cpd-side { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.cpd-side .hp-bar-container { width: 100%; height: 8px; }
+.cpd-hp-p { background: linear-gradient(90deg,#2a9d8f,#4ecdc4); }
+.cpd-hp-e { background: linear-gradient(90deg,#e63946,#ff6b6b); }
+.cpd-name { font-size: 0.78rem; font-weight: 800; }
+.cpd-vs { font-weight: 900; color: var(--accent); }
+.cpd-tell { font-size: 0.78rem; color: var(--accent); min-height: 1.2em; }
+.cpd-rule { font-size: 0.66rem; color: var(--text-muted); margin: 3px 0 6px; }
+.cpd-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.cpd-btns .cmd-btn { min-height: 48px; }
+.cpd-log { font-size: 0.72rem; color: var(--text-dim); line-height: 1.45; margin-top: 8px; max-height: 110px; overflow-y: auto; text-align: left; }
+.chibi.pixel { image-rendering: pixelated; }

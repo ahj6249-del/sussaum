@@ -254,9 +254,18 @@
         </div>
         <div class="cp-map-wrap">
           <svg id="cp-map-svg" viewBox="0 0 410 460" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="cp-map-tools">
+            <button onclick="cpZoom(1/1.5)" aria-label="확대">＋</button>
+            <button onclick="cpZoom(1.5)" aria-label="축소">－</button>
+            <button onclick="cpZoomReset()" aria-label="전체 보기">⤢</button>
+            <button onclick="cpShowFactions()" aria-label="세력 현황">📊</button>
+          </div>
         </div>
         <div class="cp-panel" id="cp-panel"></div>
-        <button class="btn cp-endturn" onclick="cpEndTurn()">턴 종료 ➔</button>
+        <div class="cp-bottom">
+          <button class="btn secondary cp-allauto" onclick="cpDelegateAll()">🤖 전체 위임</button>
+          <button class="btn cp-endturn" onclick="cpEndTurn()">턴 종료 ➔</button>
+        </div>
       </div>
 
       <!-- 7. 천하통일: 전투 -->
@@ -300,7 +309,10 @@
               <span class="cmd-rel"><i class="w">승</i>⚔️ <i class="l">패</i>🐎 <i class="c">교</i>🛡️</span>
             </button>
           </div>
-          <button class="btn secondary cpb-retreat" id="cpb-retreat" onclick="cpbRetreat()">🏳️ 후퇴</button>
+          <div class="cpb-extra">
+            <button class="btn secondary" id="cpb-duel" onclick="cpbDuel()">⚔️ 일기토 신청</button>
+            <button class="btn secondary" id="cpb-retreat" onclick="cpbRetreat()">🏳️ 후퇴</button>
+          </div>
         </div>
       </div>
 
@@ -310,7 +322,43 @@
           <div class="cp-pick-title" id="cp-pick-title"></div>
           <div class="cp-pick-sub" id="cp-pick-sub"></div>
           <div class="cp-pick-list" id="cp-pick-list"></div>
-          <button class="btn secondary" onclick="closeModal('overlay-cp-pick')" style="margin-top:8px;">취소</button>
+          <button class="btn" id="cp-pick-ok" onclick="cpPickOk()" style="margin-top:8px; display:none;">확인</button>
+          <button class="btn secondary" onclick="closeModal('overlay-cp-pick')" style="margin-top:6px;">취소</button>
+        </div>
+      </div>
+
+      <!-- 천하통일: 확인 팝업 -->
+      <div id="overlay-cp-confirm" class="overlay">
+        <div class="popup-box">
+          <div class="cp-pick-title" id="cp-confirm-title"></div>
+          <div class="cp-report-line" id="cp-confirm-msg" style="margin:10px 0;"></div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button class="btn secondary" onclick="cpConfirmAnswer(false)">취소</button>
+            <button class="btn" id="cp-confirm-yes" onclick="cpConfirmAnswer(true)">확인</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 천하통일: 일기토 -->
+      <div id="overlay-cp-duel" class="overlay">
+        <div class="popup-box cpd-box">
+          <div class="cp-pick-title">⚔️ 일기토</div>
+          <div class="cpd-arena">
+            <div class="cpd-side"><div id="cpd-p"></div><div class="cpd-name" id="cpd-pname"></div>
+              <div class="hp-bar-container"><div class="hp-bar cpd-hp-p" id="cpd-php"></div></div></div>
+            <div class="cpd-vs">VS</div>
+            <div class="cpd-side"><div id="cpd-e"></div><div class="cpd-name" id="cpd-ename"></div>
+              <div class="hp-bar-container"><div class="hp-bar cpd-hp-e" id="cpd-ehp"></div></div></div>
+          </div>
+          <div class="cpd-tell" id="cpd-tell"></div>
+          <div class="cpd-rule">💥강공 › 🌀견제 › 🛡️방어 › 💥강공</div>
+          <div class="cpd-btns">
+            <button class="cmd-btn cpd-btn" onclick="cpdMove('power')"><span class="cmd-main">💥 강공</span></button>
+            <button class="cmd-btn cpd-btn" onclick="cpdMove('feint')"><span class="cmd-main">🌀 견제</span></button>
+            <button class="cmd-btn cpd-btn" onclick="cpdMove('guard')"><span class="cmd-main">🛡️ 방어</span></button>
+          </div>
+          <div class="cpd-log" id="cpd-log"></div>
+          <button class="btn" id="cpd-close" onclick="cpdClose()" style="margin-top:8px; display:none;">전투로 돌아가기</button>
         </div>
       </div>
 

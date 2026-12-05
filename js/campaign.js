@@ -2,16 +2,25 @@
 // 천하통일 모드
 // ---------------------------------------------------------------------
 // 한 달 = 한 턴. 내 성마다 장수 한 명이 한 가지 일을 한다.
-//   내정: 상업·농업 개발, 성벽 보수, 징병, 훈련, 등용, 이동
-//   출진: 이웃한 성을 공격 → 수싸움 전투(engine.js 의 resolveRound)
+//   내정: 상업·농업 개발, 성벽 보수, 시혜(민심), 징병, 훈련, 등용, 포상, 이동
+//   계략: 유언비어·방화·이간·매수
+//   출진: 이웃 성 공격 → 수싸움 전투(engine.js 의 resolveRound), 부장·일기토
 // 턴을 끝내면 다른 세력(AI)이 움직이고, 내 성을 치면 방어전을 직접 지휘한다.
 // 모든 성을 차지하면 천하통일.
 // =====================================================================
 
 const CP_SAVE_KEY = 'sussaum_campaign_v1';
+const CP_VERSION = 2;
 const CP_SCALE = 12;          // 전투 피해 1 = 병사 12명
 const CP_MAX_ROUNDS = 20;     // 이 라운드까지 못 끝내면 공격측이 물러난다
 const CP_GRACE_MONTHS = 3;    // 처음 몇 달은 AI 가 내 성을 치지 않는다
+const CP_MAX_SUBS = 2;        // 출진할 때 데려갈 수 있는 부장 수
+
+// 의형제·일족: 이 세력에 있는 동안 충성 100, 이간·매수가 통하지 않는다
+const CP_KIN = {
+  guanyu: 'liu', zhangfei: 'liu', xiahoudun: 'cao', xiahouyuan: 'cao', caoren: 'cao', caohong: 'cao',
+  chengpu: 'sun', huanggai: 'sun', hantang: 'sun', zhouyu: 'sun', machao: 'ma', madai: 'ma', yuantan: 'yuan'
+};
 
 // ---------- 고정 정보 (데이터 파일에서 만든다) ----------
 const CPG = {};       // 장수 능력치
@@ -46,32 +55,49 @@ let cb = null;          // 진행 중인 전투
 
 function cpNewGame(playerFac) {
   const s = {
-    v: 1, year: 195, month: 1, player: playerFac,
+    v: CP_VERSION, year: 195, month: 1, player: playerFac,
     factions: {}, cities: {}, gens: {}, pending: [], news: [], over: false
   };
   for (const k in CP_FACTIONS) s.factions[k] = { gold: CP_FACTIONS[k].gold, food: CP_FACTIONS[k].food, alive: true };
   CP_CITIES_RAW.forEach(r => {
-    s.cities[r[0]] = { owner: r[4], soldiers: r[5], train: r[4] ? 50 : 35, commerce: r[6], farm: r[7], wall: r[8], base: r[5] };
+    s.cities[r[0]] = {
+      owner: r[4], soldiers: r[5], train: r[4] ? 50 : 35, commerce: r[6], farm: r[7], wall: r[8],
+      order: r[4] ? 60 : 50, base: r[5]
+    };
   });
   for (const id in CPG) {
     const g = CPG[id];
-    s.gens[id] = { faction: g.startFaction, city: g.startCity, prisoner: false, acted: false };
+    s.gens[id] = {
+      faction: g.startFaction, city: g.startCity, prisoner: false, acted: false,
+      loyalty: g.ruler || CP_KIN[id] === g.startFaction ? 100 : 68 + cpRand(28)
+    };
   }
+  return s;
+}
+
+// 예전 저장(민심·충성도가 없던 때)을 새 형식으로
+function cpMigrate(s) {
+  if (!s) return s;
+  for (const id in s.cities) if (s.cities[id].order == null) s.cities[id].order = s.cities[id].owner ? 60 : 50;
+  for (const id in s.gens) if (s.gens[id].loyalty == null) s.gens[id].loyalty = CPG[id] && CPG[id].ruler ? 100 : 75;
+  s.v = CP_VERSION;
   return s;
 }
 
 function cpSave() { try { localStorage.setItem(CP_SAVE_KEY, JSON.stringify(cp)); } catch (e) {} }
 function cpLoad() {
-  try { const raw = localStorage.getItem(CP_SAVE_KEY); if (raw) return JSON.parse(raw); } catch (e) {}
+  try { const raw = localStorage.getItem(CP_SAVE_KEY); if (raw) return cpMigrate(JSON.parse(raw)); } catch (e) {}
   return null;
 }
 function cpClearSave() { try { localStorage.removeItem(CP_SAVE_KEY); } catch (e) {} }
 
 // ---------- 작은 도우미 ----------
-const cpRand = n => Math.floor(Math.random() * n);
+function cpRand(n) { return Math.floor(Math.random() * n); }
 const cpShuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = cpRand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const cpClamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const cpTrainMul = t => 0.6 + (t / 100) * 0.8;
 const cpWallMul = w => 1 - Math.min(w, 1000) / 2500;
+const cpOrderMul = o => 0.5 + o / 100;
 function cpFacName(f) { return f ? CP_FACTIONS[f].name : '중립'; }
 function cpFacColor(f) { return f ? CP_FACTIONS[f].color : '#4b5563'; }
 function cpGenColor(id) { const g = cp.gens[id]; return g && g.faction ? cpFacColor(g.faction) : '#78716c'; }
@@ -80,20 +106,49 @@ function cpChibi(id, size) {
   return chibiSVG({ id: g.id, name: g.name, atk: g.atk, int: g.int, ruler: g.ruler, color: id === 'garrison' ? '#57534e' : cpGenColor(id) }, size);
 }
 function cpCitiesOf(f) { return Object.keys(cp.cities).filter(c => cp.cities[c].owner === f); }
+function cpGensOf(f) { return Object.keys(cp.gens).filter(id => cp.gens[id].faction === f && !cp.gens[id].prisoner); }
 function cpGensIn(city, f) {
   return Object.keys(cp.gens).filter(id => { const g = cp.gens[id]; return g.city === city && g.faction === f && !g.prisoner; });
 }
 function cpFreeIn(city) {
   return Object.keys(cp.gens).filter(id => { const g = cp.gens[id]; return g.city === city && (g.prisoner || !g.faction); });
 }
-function cpBest(ids, key) { return ids.slice().sort((a, b) => CPG[b][key] - CPG[a][key])[0]; }
+function cpSortBy(ids, key) { return ids.slice().sort((a, b) => CPG[b][key] - CPG[a][key]); }
+function cpBest(ids, key) { return cpSortBy(ids, key)[0]; }
 function cpFmt(n) { return n >= 10000 ? (n / 10000).toFixed(1) + '만' : String(Math.round(n)); }
 function cpNews(msg) { cp.news.push(msg); }
+function cpIsKin(id) { const g = cp.gens[id]; return CPG[id].ruler || (g && CP_KIN[id] && CP_KIN[id] === g.faction); }
+function cpFacSpan(f) { return `<span style="color:${cpFacColor(f)}">${cpFacName(f)}</span>`; }
+// 부장 보정: 무력·통솔의 15%를 주장에게 더한다
+function cpSubBonus(subs, key) { return (subs || []).reduce((s, id) => s + Math.floor(CPG[id][key] * 0.15), 0); }
+function cpCityDefenders(city) {
+  const c = cp.cities[city];
+  const gs = c.owner ? cpSortBy(cpGensIn(city, c.owner), 'atk') : [];
+  return { main: gs[0] || 'garrison', subs: gs.slice(1, 1 + CP_MAX_SUBS) };
+}
 function cpStrength(city) {
   const c = cp.cities[city];
-  const gs = cpGensIn(city, c.owner);
-  const atk = gs.length ? CPG[cpBest(gs, 'atk')].atk : CP_GARRISON.atk;
+  const d = cpCityDefenders(city);
+  const atk = (CPG[d.main] || CP_GARRISON).atk + cpSubBonus(d.subs, 'atk');
   return c.soldiers * cpTrainMul(c.train) / cpWallMul(c.wall) + atk * 40;
+}
+function cpMonthIndex() { return (cp.year - 195) * 12 + cp.month; }
+
+// =====================================================================
+// 확인 팝업 (브라우저 confirm 대신)
+// =====================================================================
+let cpConfirmYes = null;
+function cpConfirm(title, msg, yesLabel, onYes) {
+  document.getElementById('cp-confirm-title').innerHTML = title;
+  document.getElementById('cp-confirm-msg').innerHTML = msg;
+  document.getElementById('cp-confirm-yes').innerText = yesLabel || '확인';
+  cpConfirmYes = onYes;
+  openModal('overlay-cp-confirm');
+}
+function cpConfirmAnswer(yes) {
+  closeModal('overlay-cp-confirm');
+  const fn = cpConfirmYes; cpConfirmYes = null;
+  if (yes && fn) fn();
 }
 
 // =====================================================================
@@ -128,34 +183,173 @@ function openCampaign() {
 
 function cpStartNew(fac) {
   const save = cpLoad();
-  if (save && !save.over && !confirm('진행 중인 천하통일 기록이 지워집니다. 새로 시작할까요?')) return;
-  cp = cpNewGame(fac);
-  cpSel = cpCitiesOf(fac)[0];
-  cpSave();
-  cpShowMap();
-  cpReport('🏯 천하통일 시작', [
-    `${cp.year}년 ${cp.month}월, <b style="color:${cpFacColor(fac)}">${CP_FACTIONS[fac].name}</b> 세력으로 천하통일에 나섭니다.`,
-    '내 성을 눌러 장수에게 일을 맡기세요. 장수 한 명은 한 달에 한 가지 일만 할 수 있습니다.',
-    '이웃 성을 <b>출진</b>으로 공격하면 수싸움 전투가 벌어집니다.',
-    `처음 ${CP_GRACE_MONTHS}개월은 다른 세력이 내 성을 공격하지 않습니다.`
-  ]);
+  const go = () => {
+    cp = cpNewGame(fac);
+    cpSel = cpCitiesOf(fac)[0];
+    cpView = null;
+    cpSave();
+    cpShowMap();
+    cpReport('🏯 천하통일 시작', [
+      `${cp.year}년 ${cp.month}월, <b style="color:${cpFacColor(fac)}">${CP_FACTIONS[fac].name}</b> 세력으로 천하통일에 나섭니다.`,
+      '내 성을 눌러 장수에게 일을 맡기세요. 장수 한 명은 한 달에 한 가지 일만 합니다. 귀찮으면 <b>🤖 위임</b>.',
+      '<b>민심</b>이 높을수록 금·군량 수입이 늘고, <b>충성</b>이 낮은 장수는 떠나거나 적에게 매수됩니다.',
+      '이웃 성을 <b>출진</b>으로 공격하면 수싸움 전투가 벌어집니다. 부장을 데려가면 더 강해집니다.',
+      `처음 ${CP_GRACE_MONTHS}개월은 다른 세력이 내 성을 공격하지 않습니다. 지도는 끌어서 옮기고 ＋/－로 확대합니다.`
+    ]);
+  };
+  if (save && !save.over) cpConfirm('새로 시작', '진행 중인 천하통일 기록이 지워집니다. 새로 시작할까요?', '새로 시작', go);
+  else go();
 }
 
 function cpContinue() {
   cp = cpLoad();
   if (!cp) return;
   cpSel = cpCitiesOf(cp.player)[0] || null;
+  cpView = null;
   cpShowMap();
   if (cp.pending && cp.pending.length) cpProcessPending();
 }
 
 // =====================================================================
-// 지도 화면
+// 지도 화면 (끌어서 이동, 확대·축소)
 // =====================================================================
+const CP_MAP_W = 410, CP_MAP_H = 460;
+let cpView = null;            // { x, y, w, h } 지도에서 보이는 부분
+let cpDrag = null;            // 끌기 상태
+let cpDragMoved = false;      // 끌었으면 성 클릭을 무시
+const cpPointers = new Map(); // 두 손가락 확대
+
 function cpShowMap() {
   showScreen('screen-cp-map');
   cpRenderMap();
 }
+
+function cpApplyView() {
+  if (!cpView) cpView = { x: 0, y: 0, w: CP_MAP_W, h: CP_MAP_H };
+  const v = cpView;
+  v.w = cpClamp(v.w, CP_MAP_W / 3.5, CP_MAP_W);
+  v.h = v.w * CP_MAP_H / CP_MAP_W;
+  v.x = cpClamp(v.x, -40, CP_MAP_W - v.w + 40);
+  v.y = cpClamp(v.y, -40, CP_MAP_H - v.h + 40);
+  const svg = document.getElementById('cp-map-svg');
+  svg.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`);
+  const zoomed = v.w < CP_MAP_W * 0.7;
+  svg.classList.toggle('zoomed', zoomed);
+}
+
+function cpZoom(factor, cx, cy) {
+  if (!cpView) cpApplyView();
+  const v = cpView;
+  const nw = cpClamp(v.w * factor, CP_MAP_W / 3.5, CP_MAP_W);
+  if (cx == null) {
+    // 버튼으로 확대하면 고른 성을 가운데로
+    const C = cpSel && factor < 1 ? CP_CITY[cpSel] : { x: v.x + v.w / 2, y: v.y + v.h / 2 };
+    v.w = nw;
+    v.x = C.x - nw / 2;
+    v.y = C.y - (nw * CP_MAP_H / CP_MAP_W) / 2;
+  } else {
+    const k = nw / v.w;
+    v.x = cx - (cx - v.x) * k;
+    v.y = cy - (cy - v.y) * k;
+    v.w = nw;
+  }
+  cpApplyView();
+}
+function cpZoomReset() { cpView = null; cpApplyView(); }
+
+function cpMapPoint(e) {
+  const svg = document.getElementById('cp-map-svg');
+  const r = svg.getBoundingClientRect();
+  // preserveAspectRatio meet: 실제 그려지는 비율 계산
+  const v = cpView;
+  const scale = Math.min(r.width / v.w, r.height / v.h);
+  const ox = (r.width - v.w * scale) / 2, oy = (r.height - v.h * scale) / 2;
+  return { x: v.x + (e.clientX - r.left - ox) / scale, y: v.y + (e.clientY - r.top - oy) / scale, scale };
+}
+
+function cpInitMapInput() {
+  const wrap = document.querySelector('.cp-map-wrap');
+  if (!wrap || wrap.dataset.init) return;
+  wrap.dataset.init = '1';
+  wrap.addEventListener('pointerdown', e => {
+    cpPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (cpPointers.size === 1) {
+      cpDrag = { x: e.clientX, y: e.clientY, vx: cpView.x, vy: cpView.y };
+      cpDragMoved = false;
+    } else if (cpPointers.size === 2) {
+      const [a, b] = [...cpPointers.values()];
+      cpDrag = { pinch: Math.hypot(a.x - b.x, a.y - b.y), w: cpView.w };
+    }
+  });
+  wrap.addEventListener('pointermove', e => {
+    if (!cpPointers.has(e.pointerId) || !cpDrag) return;
+    cpPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (cpDrag.pinch && cpPointers.size >= 2) {
+      const [a, b] = [...cpPointers.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      const mid = cpMapPoint({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 });
+      cpZoom((cpDrag.w * cpDrag.pinch / d) / cpView.w, mid.x, mid.y);
+      cpDragMoved = true;
+      return;
+    }
+    const dx = e.clientX - cpDrag.x, dy = e.clientY - cpDrag.y;
+    if (!cpDragMoved && Math.hypot(dx, dy) < 6) return;
+    cpDragMoved = true;
+    const sc = cpMapPoint(e).scale;
+    cpView.x = cpDrag.vx - dx / sc;
+    cpView.y = cpDrag.vy - dy / sc;
+    cpApplyView();
+  });
+  const up = e => {
+    cpPointers.delete(e.pointerId);
+    if (cpPointers.size === 0) cpDrag = null;
+    else if (cpPointers.size === 1) {
+      const p = [...cpPointers.values()][0];
+      cpDrag = { x: p.x, y: p.y, vx: cpView.x, vy: cpView.y };
+    }
+  };
+  wrap.addEventListener('pointerup', up);
+  wrap.addEventListener('pointercancel', up);
+  wrap.addEventListener('pointerleave', up);
+  wrap.addEventListener('wheel', e => {
+    e.preventDefault();
+    const p = cpMapPoint(e);
+    cpZoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, p.x, p.y);
+  }, { passive: false });
+}
+
+// 지도 위 도트 성 아이콘 (9×8 칸, 한 칸 = 2)
+const CP_CASTLE_DEF = (() => {
+  const shape = [
+    '#.#.#.#.#',
+    '#########',
+    '#########',
+    '.#######.',
+    '.#######.',
+    '.##ddd##.',
+    '.##ddd##.',
+    '.#######.'
+  ];
+  const cells = (border) => {
+    let o = '';
+    shape.forEach((row, y) => [...row].forEach((ch, x) => {
+      if (ch === '.') return;
+      const fill = ch === 'd' ? '#1c1a24' : 'currentColor';
+      o += `<rect x="${x * 2}" y="${y * 2}" width="2" height="2" fill="${fill}"/>`;
+    }));
+    // 외곽선: 칸을 1씩 키운 진한 판을 뒤에 깐다
+    let back = '';
+    shape.forEach((row, y) => [...row].forEach((ch, x) => {
+      if (ch === '.') return;
+      back += `<rect x="${x * 2 - 0.8}" y="${y * 2 - 0.8}" width="3.6" height="3.6" fill="${border}"/>`;
+    }));
+    return back + o + `<rect x="2" y="4" width="2" height="2" fill="rgba(255,255,255,0.35)"/>`;
+  };
+  return `<defs>
+    <symbol id="cp-castle" viewBox="-1 -1 20 18" width="18" height="16" shape-rendering="crispEdges">${cells('#0b0b10')}</symbol>
+    <symbol id="cp-castle-mine" viewBox="-1 -1 20 18" width="18" height="16" shape-rendering="crispEdges">${cells('#ffffff')}</symbol>
+  </defs>`;
+})();
 
 function cpRenderMap() {
   const f = cp.factions[cp.player];
@@ -168,12 +362,11 @@ function cpRenderMap() {
   fb.innerText = CP_FACTIONS[cp.player].name;
   fb.style.color = cpFacColor(cp.player);
 
-  let svg = '';
+  let svg = CP_CASTLE_DEF;
   CP_ROADS.forEach(([a, b]) => {
     const A = CP_CITY[a], B = CP_CITY[b];
     svg += `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" class="cp-road"/>`;
   });
-  // 고른 성의 이웃은 길을 밝게
   if (cpSel) CP_ADJ[cpSel].forEach(n => {
     const A = CP_CITY[cpSel], B = CP_CITY[n];
     svg += `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" class="cp-road hl"/>`;
@@ -184,33 +377,44 @@ function cpRenderMap() {
     const mineCity = st.owner === cp.player;
     const sel = id === cpSel;
     const idle = mineCity && cpGensIn(id, cp.player).some(g => !cp.gens[g].acted);
+    const unrest = mineCity && st.order < 30;
     svg += `<g class="cp-city" onclick="cpSelectCity('${id}')">
       ${sel ? `<circle cx="${C.x}" cy="${C.y}" r="13" class="cp-sel-ring"/>` : ''}
-      <circle cx="${C.x}" cy="${C.y}" r="${mineCity ? 8.5 : 7.5}" fill="${col}" stroke="${mineCity ? '#fff' : 'rgba(0,0,0,0.6)'}" stroke-width="${mineCity ? 2 : 1}"/>
-      ${idle ? `<circle cx="${C.x + 7}" cy="${C.y - 7}" r="3" fill="#facc15" stroke="#000" stroke-width="0.6"/>` : ''}
+      <circle cx="${C.x}" cy="${C.y}" r="10" fill="transparent"/>
+      <use href="#cp-castle${mineCity ? '-mine' : ''}" x="${C.x - 9}" y="${C.y - 8}" style="color:${col}"/>
+      ${idle ? `<rect x="${C.x + 6}" y="${C.y - 11}" width="4" height="4" fill="#facc15" stroke="#000" stroke-width="0.8" shape-rendering="crispEdges"/>` : ''}
+      ${unrest ? `<text x="${C.x - 9}" y="${C.y - 5}" class="cp-unrest">!</text>` : ''}
       <text x="${C.x}" y="${C.y + 18}" class="cp-city-label${mineCity ? ' mine' : ''}">${C.name}</text>
+      <text x="${C.x}" y="${C.y + 25.5}" class="cp-city-sold">${cpFmt(st.soldiers)}</text>
     </g>`;
   }
   document.getElementById('cp-map-svg').innerHTML = svg;
+  cpApplyView();
+  cpInitMapInput();
   cpRenderPanel();
 }
 
 function cpSelectCity(id) {
+  if (cpDragMoved) { cpDragMoved = false; return; }
   cpSel = id;
   cpRenderMap();
 }
+
+function cpLoyaltyColor(l) { return l >= 80 ? 'var(--success)' : l >= 55 ? 'var(--accent)' : 'var(--danger)'; }
 
 function cpGenRow(id, opts) {
   const g = CPG[id], st = cp.gens[id];
   const tags = [];
   if (g.ruler) tags.push('<span class="cp-tag ruler">군주</span>');
+  else if (cpIsKin(id)) tags.push('<span class="cp-tag kin">일족</span>');
   if (st && st.prisoner) tags.push('<span class="cp-tag pris">포로</span>');
   else if (st && !st.faction) tags.push('<span class="cp-tag free">재야</span>');
   if (st && st.acted && st.faction === cp.player) tags.push('<span class="cp-tag done">완료</span>');
+  const loy = st && st.faction && !g.ruler ? `<span class="cp-loy" style="color:${cpLoyaltyColor(st.loyalty)}">충 ${Math.round(st.loyalty)}</span>` : '';
   return `<div class="cp-gen-row${opts && opts.dim ? ' dim' : ''}">
     <span class="cp-gen-chibi">${cpChibi(id, 34)}</span>
     <span class="cp-gen-name">${g.name} ${tags.join('')}</span>
-    <span class="cp-gen-stats">무 <b>${g.atk}</b> · 통 <b>${g.def}</b> · 지 <b>${g.int}</b></span>
+    <span class="cp-gen-stats">무 <b>${g.atk}</b> · 통 <b>${g.def}</b> · 지 <b>${g.int}</b> ${loy}</span>
   </div>`;
 }
 
@@ -219,8 +423,9 @@ function cpRenderPanel() {
   if (!cpSel) { box.innerHTML = '<div class="cp-hint">성을 눌러 보세요</div>'; return; }
   const c = cp.cities[cpSel], C = CP_CITY[cpSel];
   const mine = c.owner === cp.player;
-  const gens = c.owner ? cpGensIn(cpSel, c.owner) : [];
+  const gens = c.owner ? cpSortBy(cpGensIn(cpSel, c.owner), 'atk') : [];
   const free = cpFreeIn(cpSel);
+  const orderCol = c.order >= 60 ? '' : c.order >= 30 ? 'style="color:var(--accent)"' : 'style="color:var(--danger)"';
   let html = `<div class="cp-city-head">
       <span class="cp-city-title">${C.name}</span>
       <span class="cp-owner" style="background:${cpFacColor(c.owner)}">${cpFacName(c.owner)}</span>
@@ -232,18 +437,19 @@ function cpRenderPanel() {
       <span>🧱 성벽 <b>${Math.round(c.wall)}</b></span>
       <span>💰 상업 <b>${Math.round(c.commerce)}</b></span>
       <span>🌾 농업 <b>${Math.round(c.farm)}</b></span>
+      <span>❤️ 민심 <b ${orderCol}>${Math.round(c.order)}</b></span>
     </div>`;
 
   if (mine) {
     const idle = gens.filter(g => !cp.gens[g].acted).length;
     const cmds = [
-      ['commerce', '💰 상업', '50G'], ['farm', '🌾 농업', '50G'], ['wall', '🧱 성벽', '50G'],
-      ['draft', '👥 징병', '100G'], ['train', '🎯 훈련', ''], ['recruit', '🤝 등용', '30G'],
-      ['move', '🚚 이동', ''], ['attack', '⚔️ 출진', '']
+      ['commerce', '💰 상업', '50G'], ['farm', '🌾 농업', '50G'], ['wall', '🧱 성벽', '50G'], ['relief', '🍚 시혜', '군량200'],
+      ['draft', '👥 징병', '100G'], ['train', '🎯 훈련', ''], ['recruit', '🤝 등용', '30G'], ['reward', '🎁 포상', '100G', true],
+      ['move', '🚚 이동', ''], ['scheme', '🦊 계략', '50G~'], ['delegate', '🤖 위임', ''], ['attack', '⚔️ 출진', '']
     ];
     html += `<div class="cp-cmd-title">명령 <span>(쉬는 장수 ${idle}/${gens.length})</span></div>
-      <div class="cp-cmd-grid">${cmds.map(([k, label, cost]) =>
-        `<button class="cp-cmd${k === 'attack' ? ' atk' : ''}" ${idle ? '' : 'disabled'} onclick="cpCommand('${k}')">${label}${cost ? `<small>${cost}</small>` : ''}</button>`).join('')}</div>`;
+      <div class="cp-cmd-grid">${cmds.map(([k, label, cost, always]) =>
+        `<button class="cp-cmd${k === 'attack' ? ' atk' : ''}" ${idle || always ? '' : 'disabled'} onclick="cpCommand('${k}')">${label}${cost ? `<small>${cost}</small>` : ''}</button>`).join('')}</div>`;
   }
   if (gens.length) html += `<div class="cp-sub">장수 ${gens.length}명</div>` + gens.map(id => cpGenRow(id, { dim: mine && cp.gens[id].acted })).join('');
   else if (c.owner) html += `<div class="cp-sub">장수 없음 (수비대장이 지킴)</div>`;
@@ -251,32 +457,71 @@ function cpRenderPanel() {
   box.innerHTML = html;
 }
 
+// 세력 현황표
+function cpShowFactions() {
+  const rows = Object.keys(CP_FACTIONS).filter(f => cp.factions[f].alive)
+    .map(f => ({ f, cities: cpCitiesOf(f).length, gens: cpGensOf(f).length, sold: cpCitiesOf(f).reduce((s, c) => s + cp.cities[c].soldiers, 0) }))
+    .sort((a, b) => b.cities - a.cities || b.sold - a.sold);
+  const dead = Object.keys(CP_FACTIONS).filter(f => !cp.factions[f].alive).map(f => CP_FACTIONS[f].name);
+  cpReport('📊 세력 현황', rows.map((r, i) =>
+    `<div class="cp-fac-row"><b>${i + 1}.</b> <span class="cp-dot" style="background:${cpFacColor(r.f)}"></span><b style="color:${cpFacColor(r.f)}">${CP_FACTIONS[r.f].name}</b>${r.f === cp.player ? ' (나)' : ''}
+      <span>🏯 ${r.cities} · 👤 ${r.gens} · 👥 ${cpFmt(r.sold)}</span></div>`)
+    .concat(dead.length ? [`<span style="color:var(--text-muted)">멸망: ${dead.join(', ')}</span>`] : []));
+}
+
 // =====================================================================
 // 고르기 팝업 (장수·목표·병력)
 // =====================================================================
 let cpPickFns = [];
+let cpMulti = null;
 function cpPicker(title, sub, items) {
+  cpMulti = null;
   cpPickFns = items.map(it => it.fn);
   document.getElementById('cp-pick-title').innerHTML = title;
   document.getElementById('cp-pick-sub').innerHTML = sub || '';
   document.getElementById('cp-pick-list').innerHTML = items.length
     ? items.map((it, i) => `<button class="cp-pick-item" ${it.disabled ? 'disabled' : ''} onclick="cpPick(${i})">${it.html}</button>`).join('')
     : '<div class="cp-hint">고를 수 있는 것이 없습니다</div>';
+  document.getElementById('cp-pick-ok').style.display = 'none';
   openModal('overlay-cp-pick');
 }
 function cpPick(i) {
+  if (cpMulti) {
+    const s = cpMulti.sel;
+    const k = s.indexOf(i);
+    if (k >= 0) s.splice(k, 1);
+    else if (s.length < cpMulti.max) s.push(i);
+    else { showToast(`최대 ${cpMulti.max}명까지 고를 수 있습니다`); return; }
+    document.querySelectorAll('#cp-pick-list .cp-pick-item').forEach((el, j) => el.classList.toggle('picked', s.includes(j)));
+    document.getElementById('cp-pick-ok').innerText = `${cpMulti.okLabel} (${s.length}/${cpMulti.max})`;
+    return;
+  }
   closeModal('overlay-cp-pick');
   const fn = cpPickFns[i];
   if (fn) fn();
 }
+// 여러 개 고르기 → onDone(고른 값 배열)
+function cpMultiPicker(title, sub, items, max, okLabel, onDone) {
+  cpPicker(title, sub, items);
+  cpMulti = { sel: [], max, okLabel, values: items.map(it => it.value), onDone };
+  const ok = document.getElementById('cp-pick-ok');
+  ok.style.display = '';
+  ok.innerText = `${okLabel} (0/${max})`;
+}
+function cpPickOk() {
+  if (!cpMulti) return;
+  const m = cpMulti; cpMulti = null;
+  closeModal('overlay-cp-pick');
+  m.onDone(m.sel.map(i => m.values[i]));
+}
 
+let cpReportThen = null;
 function cpReport(title, lines, then) {
   document.getElementById('cp-report-title').innerHTML = title;
   document.getElementById('cp-report-body').innerHTML = lines.map(l => `<div class="cp-report-line">${l}</div>`).join('');
   cpReportThen = then || null;
   openModal('overlay-cp-report');
 }
-let cpReportThen = null;
 function cpReportClose() {
   closeModal('overlay-cp-report');
   const t = cpReportThen; cpReportThen = null;
@@ -284,10 +529,9 @@ function cpReportClose() {
 }
 
 // 쉬는 장수 고르기 → fn(장수id)
-function cpPickGeneral(title, statKey, statLabel, fn) {
-  const ids = cpGensIn(cpSel, cp.player).filter(id => !cp.gens[id].acted)
-    .sort((a, b) => CPG[b][statKey] - CPG[a][statKey]);
-  cpPicker(title, `${statLabel}이 높을수록 효과가 큽니다`, ids.map(id => ({
+function cpPickGeneral(title, statKey, statLabel, fn, extra) {
+  const ids = cpSortBy(cpGensIn(cpSel, cp.player).filter(id => !cp.gens[id].acted), statKey);
+  cpPicker(title, extra || `${statLabel}${josa(statLabel, '이')} 높을수록 효과가 큽니다`, ids.map(id => ({
     html: `${cpChibi(id, 36)}<span class="cp-pi-main">${CPG[id].name}</span><span class="cp-pi-side">${statLabel} <b>${CPG[id][statKey]}</b></span>`,
     fn: () => fn(id)
   })));
@@ -301,7 +545,7 @@ function cpSpend(gold) {
 }
 
 function cpDone(id, msg) {
-  cp.gens[id].acted = true;
+  if (id) cp.gens[id].acted = true;
   cpSave();
   cpRenderMap();
   if (msg) showToast(msg);
@@ -313,16 +557,23 @@ const CP_DEV = {
   farm:     id => Math.round(10 + CPG[id].int * 0.25),
   wall:     id => Math.round(10 + CPG[id].def * 1.2),
   draft:    id => Math.round(500 + CPG[id].def * 15),
-  train:    id => Math.round(5 + CPG[id].def * 0.4)
+  train:    id => Math.round(5 + CPG[id].def * 0.4),
+  relief:   id => Math.round(6 + CPG[id].int * 0.08)
 };
 function cpApplyDev(kind, id, city) {
   const c = cp.cities[city];
   const v = CP_DEV[kind](id);
   if (kind === 'draft') {
-    c.train = (c.train * c.soldiers + 30 * v) / (c.soldiers + v);
-    c.soldiers += v;
+    // 민심이 낮으면 병사가 덜 모인다
+    const got = Math.round(v * (0.6 + c.order / 250));
+    c.train = (c.train * c.soldiers + 30 * got) / (c.soldiers + got);
+    c.soldiers += got;
+    c.order = Math.max(0, c.order - 4);
+    return got;
   } else if (kind === 'train') {
     c.train = Math.min(100, c.train + v);
+  } else if (kind === 'relief') {
+    c.order = Math.min(100, c.order + v);
   } else {
     c[kind] = Math.min(999, c[kind] + v);
   }
@@ -332,11 +583,12 @@ function cpRecruitChance(rid, tid) {
   const free = !cp.gens[tid].prisoner;
   let ch = 0.35 + (CPG[rid].int - CPG[tid].int) / 250 + (free ? 0.15 : 0);
   if (CPG[tid].ruler) ch -= 0.25;
-  return Math.max(0.08, Math.min(0.9, ch));
+  return cpClamp(ch, 0.08, 0.9);
 }
-function cpJoin(tid, fac, city) {
+function cpJoin(tid, fac, city, loyalty) {
   const g = cp.gens[tid];
   g.faction = fac; g.prisoner = false; g.city = city; g.acted = true;
+  g.loyalty = CP_KIN[tid] === fac ? 100 : (loyalty || 55 + cpRand(20));
   // 아케이드 장수를 등용하면 도감에도 해금된다
   if (fac === cp.player) {
     const ag = ALL_GENERALS.find(x => x.id === tid);
@@ -349,7 +601,61 @@ function cpJoin(tid, fac, city) {
   }
   return false;
 }
+function cpLoyaltyUp(id, v) {
+  const g = cp.gens[id];
+  if (g && g.faction) g.loyalty = Math.min(100, g.loyalty + v);
+}
 
+// ---------- 계략 (AI 도 같이 쓴다) ----------
+const CP_SCHEMES = {
+  rumor: { icon: '🗣️', name: '유언비어', cost: 50, desc: '적 성의 민심을 떨어뜨린다' },
+  arson: { icon: '🔥', name: '방화',     cost: 50, desc: '적 성의 상업·농업과 병사를 태운다' },
+  sow:   { icon: '🐍', name: '이간',     cost: 50, desc: '적 장수의 충성을 떨어뜨린다' },
+  bribe: { icon: '💰', name: '매수',     cost: 100, desc: '충성이 낮은 적 장수를 빼 온다' }
+};
+function cpSchemeChance(kind, aid, city, tid) {
+  const c = cp.cities[city];
+  const gs = c.owner ? cpGensIn(city, c.owner) : [];
+  const defInt = gs.length ? CPG[cpBest(gs, 'int')].int : 30;
+  let p = 0.45 + (CPG[aid].int - defInt) / 120;
+  if (tid) {
+    if (cpIsKin(tid)) return 0;
+    if (kind === 'bribe') p = p * (100 - cp.gens[tid].loyalty) / 55;
+    if (kind === 'sow') p += (100 - cp.gens[tid].loyalty) / 300;
+  }
+  return cpClamp(p, kind === 'bribe' ? 0 : 0.05, 0.95);
+}
+// 계략 실행. 성공하면 결과 문구, 실패하면 null
+function cpRunScheme(kind, aid, fromCity, city, tid) {
+  const c = cp.cities[city];
+  const fac = cp.gens[aid].faction;
+  if (Math.random() >= cpSchemeChance(kind, aid, city, tid)) return null;
+  const I = CPG[aid].int;
+  if (kind === 'rumor') {
+    const v = Math.round(10 + I / 6);
+    c.order = Math.max(0, c.order - v);
+    return `${CP_CITY[city].name} 민심 -${v}`;
+  }
+  if (kind === 'arson') {
+    const v = Math.round(30 + I / 4), s = Math.round(c.soldiers * 0.04);
+    c.commerce = Math.max(0, c.commerce - v); c.farm = Math.max(0, c.farm - v); c.soldiers -= s;
+    return `${CP_CITY[city].name} 상업·농업 -${v}, 병사 -${s}`;
+  }
+  if (kind === 'sow') {
+    const v = Math.round(8 + I / 8);
+    cp.gens[tid].loyalty = Math.max(0, cp.gens[tid].loyalty - v);
+    return `${CPG[tid].name}의 충성 -${v} (현재 ${Math.round(cp.gens[tid].loyalty)})`;
+  }
+  if (kind === 'bribe') {
+    cpJoin(tid, fac, fromCity, 50 + cpRand(15));
+    return `${CPG[tid].name}${josa(CPG[tid].name, '가')} ${cpFacName(fac)} 세력으로 넘어왔다`;
+  }
+  return null;
+}
+
+// =====================================================================
+// 내 명령
+// =====================================================================
 function cpCommand(kind) {
   const c = cp.cities[cpSel];
   const name = CP_CITY[cpSel].name;
@@ -361,12 +667,21 @@ function cpCommand(kind) {
       const v = cpApplyDev(kind, id, cpSel);
       cpDone(id, `${CPG[id].name}: ${name} ${label} +${v}`);
     });
+  } else if (kind === 'relief') {
+    if (c.order >= 100) { showToast('민심이 이미 최대입니다'); return; }
+    cpPickGeneral('시혜 (군량 200)', 'int', '지력', id => {
+      const f = cp.factions[cp.player];
+      if (f.food < 200) { showToast('🌾 군량이 부족합니다'); return; }
+      f.food -= 200;
+      const v = cpApplyDev('relief', id, cpSel);
+      cpDone(id, `${CPG[id].name}: 백성에게 군량을 나눠 민심 +${v}`);
+    }, '군량을 풀어 백성을 돌봅니다. 민심이 높으면 수입이 늘고 징병이 잘 됩니다');
   } else if (kind === 'draft') {
     cpPickGeneral('징병 (100G)', 'def', '통솔', id => {
       if (!cpSpend(100)) return;
       const v = cpApplyDev('draft', id, cpSel);
-      cpDone(id, `${CPG[id].name}: 병사 +${v} (훈련도는 조금 떨어집니다)`);
-    });
+      cpDone(id, `${CPG[id].name}: 병사 +${v} (훈련도·민심이 조금 떨어집니다)`);
+    }, '통솔이 높을수록, 민심이 높을수록 많이 모입니다. 민심 -4');
   } else if (kind === 'train') {
     if (c.train >= 100) { showToast('훈련도가 이미 최대입니다'); return; }
     cpPickGeneral('훈련', 'def', '통솔', id => {
@@ -375,27 +690,40 @@ function cpCommand(kind) {
     });
   } else if (kind === 'recruit') {
     const targets = cpFreeIn(cpSel);
-    if (!targets.length) { showToast('이 성에는 재야 장수나 포로가 없습니다'); return; }
+    if (!targets.length) { showToast('이 성에는 재야 장수나 포로가 없습니다. 적 장수는 계략 → 매수'); return; }
     cpPicker('등용할 장수 (30G)', '지력이 높은 장수가 설득하면 성공률이 오릅니다. 재야는 포로보다 쉽습니다', targets.map(tid => ({
       html: `${cpChibi(tid, 36)}<span class="cp-pi-main">${CPG[tid].name} ${cp.gens[tid].prisoner ? '<span class="cp-tag pris">포로</span>' : '<span class="cp-tag free">재야</span>'}</span><span class="cp-pi-side">무 ${CPG[tid].atk} · 통 ${CPG[tid].def} · 지 ${CPG[tid].int}</span>`,
       fn: () => cpPickGeneral(`${CPG[tid].name} 등용`, 'int', '지력', rid => {
         if (!cpSpend(30)) return;
-        if (Math.random() < cpRecruitChance(rid, tid)) {
+        const ch = cpRecruitChance(rid, tid);
+        if (Math.random() < ch) {
           const unlocked = cpJoin(tid, cp.player, cpSel);
           cpDone(rid);
-          cpReport('🤝 등용 성공', [`${CPG[tid].name}${josa(CPG[tid].name, '가')} 우리 세력에 합류했습니다!`,
+          cpReport('🤝 등용 성공', [`${CPG[tid].name}${josa(CPG[tid].name, '가')} 우리 세력에 합류했습니다! (충성 ${cp.gens[tid].loyalty})`,
             unlocked ? `📖 <b>${CPG[tid].name}</b> 장수 도감 해금! 아케이드에서도 출전할 수 있습니다.` : '이번 달에는 쉬고 다음 달부터 일할 수 있습니다.']);
         } else {
-          cpDone(rid, `${CPG[tid].name} 등용 실패... (성공률 ${Math.round(cpRecruitChance(rid, tid) * 100)}%)`);
+          cpDone(rid, `${CPG[tid].name} 등용 실패... (성공률 ${Math.round(ch * 100)}%)`);
         }
-      })
+      }, `성공률은 고른 장수의 지력에 따라 달라집니다`)
+    })));
+  } else if (kind === 'reward') {
+    const ids = cpGensIn(cpSel, cp.player).filter(id => !CPG[id].ruler && cp.gens[id].loyalty < 100)
+      .sort((a, b) => cp.gens[a].loyalty - cp.gens[b].loyalty);
+    if (!ids.length) { showToast('포상할 장수가 없습니다 (모두 충성 100)'); return; }
+    cpPicker('포상 (100G)', '금을 내려 충성을 높입니다. 장수의 행동은 쓰지 않습니다', ids.map(id => ({
+      html: `${cpChibi(id, 36)}<span class="cp-pi-main">${CPG[id].name}</span><span class="cp-pi-side">충성 <b style="color:${cpLoyaltyColor(cp.gens[id].loyalty)}">${Math.round(cp.gens[id].loyalty)}</b> → ${Math.min(100, Math.round(cp.gens[id].loyalty) + 10)}</span>`,
+      fn: () => {
+        if (!cpSpend(100)) return;
+        cpLoyaltyUp(id, 10);
+        cpDone(null, `🎁 ${CPG[id].name}의 충성 +10`);
+      }
     })));
   } else if (kind === 'move') {
     const dests = CP_ADJ[cpSel].filter(n => cp.cities[n].owner === cp.player);
     if (!dests.length) { showToast('이웃한 내 성이 없습니다'); return; }
     cpPickGeneral('이동할 장수', 'atk', '무력', id => {
       cpPicker(`${CPG[id].name} 이동할 곳`, '', dests.map(d => ({
-        html: `<span class="cp-pi-main">🏯 ${CP_CITY[d].name}</span><span class="cp-pi-side">병사 ${cpFmt(cp.cities[d].soldiers)}</span>`,
+        html: `<span class="cp-pi-main">🏯 ${CP_CITY[d].name}</span><span class="cp-pi-side">병사 ${cpFmt(cp.cities[d].soldiers)} · 장수 ${cpGensIn(d, cp.player).length}</span>`,
         fn: () => cpPickAmount(`병사를 얼마나 데려갈까요?`, c.soldiers, true, amt => {
           const from = cp.cities[cpSel], to = cp.cities[d];
           if (amt > 0) {
@@ -406,24 +734,40 @@ function cpCommand(kind) {
           cpDone(id, `${CPG[id].name}${josa(CPG[id].name, '가')} 병사 ${amt}명과 ${CP_CITY[d].name}${josa(CP_CITY[d].name, '로')} 이동`);
         })
       })));
-    });
+    }, '장수와 병사를 이웃한 내 성으로 옮깁니다');
+  } else if (kind === 'scheme') {
+    cpSchemeMenu();
+  } else if (kind === 'delegate') {
+    const ids = cpGensIn(cpSel, cp.player).filter(id => !cp.gens[id].acted);
+    const before = cp.factions[cp.player].gold;
+    const did = cpDelegate(cpSel, ids);
+    cpDone(null, did ? `🤖 ${name}: ${did}건 처리 (금 -${Math.round(before - cp.factions[cp.player].gold)})` : '🤖 맡길 일이 없습니다');
   } else if (kind === 'attack') {
     const targets = CP_ADJ[cpSel].filter(n => cp.cities[n].owner !== cp.player);
     if (!targets.length) { showToast('공격할 수 있는 이웃 성이 없습니다'); return; }
     if (c.soldiers < 500) { showToast('병사가 500명 이상 있어야 출진할 수 있습니다'); return; }
-    cpPickGeneral('출진할 장수', 'atk', '무력', id => {
-      cpPicker('공격할 성', '병사·훈련·성벽을 보고 고르세요', targets.map(t => {
+    cpPickGeneral('출진할 주장', 'atk', '무력', id => {
+      cpPicker('공격할 성', '병사·훈련·성벽·수비 장수를 보고 고르세요', targets.map(t => {
         const tc = cp.cities[t];
-        const tg = tc.owner ? cpGensIn(t, tc.owner) : [];
-        const def = tg.length ? CPG[cpBest(tg, 'atk')].name : '수비대장';
+        const d = cpCityDefenders(t);
+        const dn = (CPG[d.main] || CP_GARRISON).name + (d.subs.length ? ` 외 ${d.subs.length}` : '');
         return {
           html: `<span class="cp-pi-main"><span class="cp-dot" style="background:${cpFacColor(tc.owner)}"></span>${CP_CITY[t].name} <small>${cpFacName(tc.owner)}</small></span>
-            <span class="cp-pi-side">👥 ${cpFmt(tc.soldiers)} · 🎯 ${Math.round(tc.train)} · 🧱 ${Math.round(tc.wall)} · 🛡️ ${def}</span>`,
-          fn: () => cpPickAmount('출진할 병사 수', c.soldiers, false, amt => cpStartAttack(id, cpSel, t, amt))
+            <span class="cp-pi-side">👥 ${cpFmt(tc.soldiers)} · 🎯 ${Math.round(tc.train)} · 🧱 ${Math.round(tc.wall)}<br>🛡️ ${dn}</span>`,
+          fn: () => cpPickAmount('출진할 병사 수', c.soldiers, false, amt => cpPickSubs(id, subs => cpStartAttack(id, subs, cpSel, t, amt)))
         };
       }));
     });
   }
+}
+
+function cpPickSubs(mainId, fn) {
+  const ids = cpSortBy(cpGensIn(cpSel, cp.player).filter(x => x !== mainId && !cp.gens[x].acted), 'atk');
+  if (!ids.length) { fn([]); return; }
+  cpMultiPicker('부장 고르기', `최대 ${CP_MAX_SUBS}명. 부장의 무력·통솔 15%가 주장에게 더해지고, 지력이 높으면 첩보·정찰이 좋아집니다`, ids.map(id => ({
+    value: id,
+    html: `${cpChibi(id, 34)}<span class="cp-pi-main">${CPG[id].name}</span><span class="cp-pi-side">무 ${CPG[id].atk} · 통 ${CPG[id].def} · 지 ${CPG[id].int}</span>`
+  })), CP_MAX_SUBS, '⚔️ 출진', fn);
 }
 
 function cpPickAmount(title, max, allowZero, fn) {
@@ -439,18 +783,93 @@ function cpPickAmount(title, max, allowZero, fn) {
   })));
 }
 
+function cpSchemeMenu() {
+  const targets = CP_ADJ[cpSel].filter(n => cp.cities[n].owner !== cp.player);
+  if (!targets.length) { showToast('계략을 걸 이웃 성이 없습니다'); return; }
+  cpPicker('🦊 계략', '이웃한 적 성에 계략을 겁니다. 지력이 높은 장수일수록 잘 통합니다', Object.keys(CP_SCHEMES).map(k => {
+    const s = CP_SCHEMES[k];
+    return {
+      html: `<span class="cp-pi-main">${s.icon} ${s.name} <small>${s.cost}G</small></span><span class="cp-pi-side">${s.desc}</span>`,
+      fn: () => cpPickGeneral(`${s.icon} ${s.name}`, 'int', '지력', aid => {
+        const list = targets.filter(t => (k !== 'sow' && k !== 'bribe') || cp.cities[t].owner);
+        cpPicker(`${s.name}: 목표 성`, '', list.map(t => ({
+          html: `<span class="cp-pi-main"><span class="cp-dot" style="background:${cpFacColor(cp.cities[t].owner)}"></span>${CP_CITY[t].name} <small>${cpFacName(cp.cities[t].owner)}</small></span>
+            <span class="cp-pi-side">${k === 'rumor' ? `민심 ${Math.round(cp.cities[t].order)}` : k === 'arson' ? `상업 ${Math.round(cp.cities[t].commerce)} · 농업 ${Math.round(cp.cities[t].farm)}` : `장수 ${cpGensIn(t, cp.cities[t].owner).length}명`}
+            ${k === 'rumor' || k === 'arson' ? ` · 성공률 ${Math.round(cpSchemeChance(k, aid, t) * 100)}%` : ''}</span>`,
+          fn: () => {
+            if (k === 'rumor' || k === 'arson') { cpDoScheme(k, aid, t, null); return; }
+            const gs = cpGensIn(t, cp.cities[t].owner).filter(g => !CPG[g].ruler);
+            cpPicker(`${s.name}: 목표 장수`, '일족·군주에게는 통하지 않습니다', gs.map(g => {
+              const ch = cpSchemeChance(k, aid, t, g);
+              return {
+                disabled: ch <= 0,
+                html: `${cpChibi(g, 34)}<span class="cp-pi-main">${CPG[g].name}${cpIsKin(g) ? ' <span class="cp-tag kin">일족</span>' : ''}</span>
+                  <span class="cp-pi-side">충성 <b style="color:${cpLoyaltyColor(cp.gens[g].loyalty)}">${Math.round(cp.gens[g].loyalty)}</b> · 성공률 ${Math.round(ch * 100)}%</span>`,
+                fn: () => cpDoScheme(k, aid, t, g)
+              };
+            }));
+          }
+        })));
+      })
+    };
+  }));
+}
+
+function cpDoScheme(kind, aid, target, tid) {
+  const s = CP_SCHEMES[kind];
+  if (!cpSpend(s.cost)) return;
+  const res = cpRunScheme(kind, aid, cpSel, target, tid);
+  cpDone(aid);
+  if (res) {
+    cpReport(`${s.icon} ${s.name} 성공!`, [`${CPG[aid].name}의 계략이 통했습니다.`, res]);
+  } else {
+    showToast(`${s.icon} ${s.name} 실패... ${CPG[aid].name}의 계략이 간파당했습니다`);
+  }
+}
+
+// 위임: 쉬는 장수에게 알아서 내정을 맡긴다 (출진·계략·등용은 하지 않는다)
+function cpDelegate(city, ids, fac) {
+  fac = fac || cp.player;
+  const c = cp.cities[city], fs = cp.factions[fac];
+  const front = CP_ADJ[city].some(n => cp.cities[n].owner !== fac);
+  let n = 0;
+  cpSortBy(ids, 'int').forEach(id => {
+    if (cp.gens[id].acted) return;
+    let did = true;
+    if (c.order < 50 && fs.food >= 600) { fs.food -= 200; cpApplyDev('relief', id, city); }
+    else if (front && c.soldiers < 4000 && fs.gold >= 250 && c.order >= 40) { fs.gold -= 100; cpApplyDev('draft', id, city); }
+    else if (c.train < (front ? 80 : 60)) cpApplyDev('train', id, city);
+    else if (fs.gold >= 150) {
+      const kinds = ['commerce', 'farm', 'wall'].filter(k => c[k] < 999);
+      if (kinds.length) { const k = kinds.sort((a, b) => c[a] - c[b])[0]; fs.gold -= 50; cpApplyDev(k, id, city); }
+      else if (c.train < 100) cpApplyDev('train', id, city); else did = false;
+    } else if (c.train < 100) cpApplyDev('train', id, city);
+    else did = false;
+    if (did) { cp.gens[id].acted = true; n++; }
+  });
+  return n;
+}
+
 // =====================================================================
 // 턴 진행
 // =====================================================================
 function cpEndTurn() {
   const idle = cpCitiesOf(cp.player).reduce((n, c) => n + cpGensIn(c, cp.player).filter(g => !cp.gens[g].acted).length, 0);
-  if (idle > 0 && !confirm(`아직 일하지 않은 장수가 ${idle}명 있습니다. 턴을 끝낼까요?`)) return;
-  cp.news = [];
-  cp.pending = [];
-  const order = cpShuffle(Object.keys(CP_FACTIONS).filter(f => f !== cp.player && cp.factions[f].alive));
-  order.forEach(f => cpAiTurn(f));
-  cpSave();
-  cpProcessPending();
+  const go = () => {
+    cp.news = [];
+    cp.pending = [];
+    const order = cpShuffle(Object.keys(CP_FACTIONS).filter(f => f !== cp.player && cp.factions[f].alive));
+    order.forEach(f => cpAiTurn(f));
+    cpSave();
+    cpProcessPending();
+  };
+  if (idle > 0) cpConfirm('턴 종료', `아직 일하지 않은 장수가 <b>${idle}명</b> 있습니다.`, '그래도 종료', go);
+  else go();
+}
+function cpDelegateAll() {
+  let n = 0;
+  cpCitiesOf(cp.player).forEach(c => { n += cpDelegate(c, cpGensIn(c, cp.player)); });
+  cpDone(null, n ? `🤖 모든 성: ${n}건 처리` : '🤖 맡길 일이 없습니다');
 }
 
 // 내 성을 노린 공격을 차례로 방어전으로 처리
@@ -463,6 +882,7 @@ function cpProcessPending() {
     if (cp.cities[atk.from].owner === atk.fac) cp.cities[atk.from].soldiers += atk.soldiers;
     cpProcessPending(); return;
   }
+  atk.subs = (atk.subs || []).filter(s => cp.gens[s].faction === atk.fac && cp.gens[s].city === atk.from);
   if (t.owner === atk.fac) {
     t.soldiers += atk.soldiers;
     cp.gens[atk.gen].city = atk.target;
@@ -470,49 +890,61 @@ function cpProcessPending() {
     return;
   }
   if (t.owner !== cp.player) {
-    // 그 사이 주인이 바뀐 성 → 자동 전투
-    cpAutoAttack(atk.fac, atk.gen, atk.from, atk.target, atk.soldiers, true);
+    cpAutoAttack(atk.fac, atk.gen, atk.subs, atk.from, atk.target, atk.soldiers, true);
     cpProcessPending();
     return;
   }
   if (t.soldiers <= 0) {
-    cpCapture(atk.target, atk.fac, atk.gen, atk.soldiers, atk.train);
+    cpCapture(atk.target, atk.fac, atk.gen, atk.subs, atk.soldiers, atk.train);
     cpNews(`🔥 병사가 없던 ${CP_CITY[atk.target].name}${josa(CP_CITY[atk.target].name, '를')} ${CP_FACTIONS[atk.fac].name}에게 빼앗겼습니다.`);
     cpProcessPending(); return;
   }
   cpSave();
+  const subTxt = atk.subs.length ? ` (부장 ${atk.subs.map(s => CPG[s].name).join('·')})` : '';
+  cpSel = atk.target;
+  cpRenderMap();
   cpReport(`🚨 ${CP_CITY[atk.target].name} 방어전!`, [
-    `<span style="color:${cpFacColor(atk.fac)}">${CP_FACTIONS[atk.fac].name}</span>군 <b>${CPG[atk.gen].name}</b>${josa(CPG[atk.gen].name, '가')} 병사 ${atk.soldiers}명을 이끌고 ${CP_CITY[atk.from].name}에서 쳐들어왔습니다!`,
-    '성벽이 높을수록 우리 병사의 피해가 줄어듭니다.'
+    `${cpFacSpan(atk.fac)}군 <b>${CPG[atk.gen].name}</b>${josa(CPG[atk.gen].name, '가')}${subTxt} 병사 ${atk.soldiers}명을 이끌고 ${CP_CITY[atk.from].name}에서 쳐들어왔습니다!`,
+    `우리 병사 ${t.soldiers}명. 성벽이 높을수록 우리 병사의 피해가 줄어듭니다.`
   ], () => cpStartDefense(atk));
 }
 
 function cpFinishMonth() {
-  // 수입과 군량
+  // 수입과 군량 (민심이 높을수록 많이 걷힌다)
   for (const f in cp.factions) {
     if (!cp.factions[f].alive) continue;
     const fs = cp.factions[f];
     let gold = 0, food = 0, eat = 0;
     cpCitiesOf(f).forEach(id => {
       const c = cp.cities[id];
-      gold += c.commerce * 0.2;
-      food += c.farm * 0.5;
+      gold += c.commerce * 0.2 * cpOrderMul(c.order);
+      food += c.farm * 0.5 * cpOrderMul(c.order);
       eat += c.soldiers * 0.02;
     });
     fs.gold += Math.round(gold);
     fs.food += Math.round(food - eat);
     if (fs.food < 0) {
       fs.food = 0;
-      cpCitiesOf(f).forEach(id => { cp.cities[id].soldiers = Math.round(cp.cities[id].soldiers * 0.9); });
-      if (f === cp.player) cpNews('🌾 군량이 바닥나 병사 10%가 탈영했습니다!');
+      cpCitiesOf(f).forEach(id => { cp.cities[id].soldiers = Math.round(cp.cities[id].soldiers * 0.9); cp.cities[id].order = Math.max(0, cp.cities[id].order - 5); });
+      if (f === cp.player) cpNews('🌾 군량이 바닥나 병사 10%가 탈영하고 민심이 떨어졌습니다!');
     }
   }
+  cpMonthlyEvents();
   // 중립 성은 조금씩 병사를 모은다
   for (const id in cp.cities) {
     const c = cp.cities[id];
     if (!c.owner && c.soldiers < c.base) c.soldiers = Math.min(c.base, c.soldiers + 60);
   }
-  for (const id in cp.gens) cp.gens[id].acted = false;
+  // 충성이 낮은 장수는 떠난다
+  for (const id in cp.gens) {
+    const g = cp.gens[id];
+    g.acted = false;
+    if (g.faction && !g.prisoner && !cpIsKin(id) && g.loyalty < 35 && Math.random() < (40 - g.loyalty) / 250) {
+      const was = g.faction;
+      g.faction = null;
+      if (was === cp.player) cpNews(`😤 충성이 낮던 <b>${CPG[id].name}</b>${josa(CPG[id].name, '가')} 우리 세력을 떠나 재야가 되었습니다.`);
+    }
+  }
   cp.month++;
   if (cp.month > 12) { cp.month = 1; cp.year++; }
 
@@ -528,11 +960,53 @@ function cpFinishMonth() {
     return;
   }
   cpSave();
-  if (cpSel && !cp.cities[cpSel]) cpSel = null;
   cpShowMap();
   const f = cp.factions[cp.player];
-  const lines = cp.news.length ? cp.news.slice(-12) : ['조용한 한 달이었습니다.'];
+  const lines = cp.news.length ? cp.news.slice(-14) : ['조용한 한 달이었습니다.'];
+  if (cp.month === 1) {
+    const top = Object.keys(CP_FACTIONS).filter(k => cp.factions[k].alive)
+      .sort((a, b) => cpCitiesOf(b).length - cpCitiesOf(a).length).slice(0, 3)
+      .map((k, i) => `${i + 1}. ${cpFacSpan(k)} ${cpCitiesOf(k).length}성`).join(' · ');
+    lines.unshift(`🎉 ${cp.year}년 새해! 세력 순위 ${top}`);
+  }
   cpReport(`📜 ${cp.year}년 ${cp.month}월`, [...lines, `<span style="color:var(--text-muted)">금 ${Math.round(f.gold)} · 군량 ${cpFmt(f.food)}</span>`]);
+}
+
+// 계절 사건
+function cpMonthlyEvents() {
+  const m = cp.month;
+  for (const id in cp.cities) {
+    const c = cp.cities[id];
+    if (!c.owner) continue;
+    const nm = CP_CITY[id].name, mine = c.owner === cp.player;
+    const r = Math.random();
+    let msg = null;
+    if (m >= 8 && m <= 10 && r < 0.05) {
+      const v = Math.round(c.farm * 0.8);
+      cp.factions[c.owner].food += v;
+      c.order = Math.min(100, c.order + 5);
+      msg = `🌾 ${nm}에 풍년! 군량 +${v}, 민심 +5`;
+    } else if (m >= 5 && m <= 8 && r < 0.03) {
+      c.farm = Math.max(0, c.farm - 60);
+      msg = `🦗 ${nm}에 메뚜기 떼! 농업 -60`;
+    } else if (m >= 6 && m <= 8 && r < 0.045) {
+      c.wall = Math.max(0, c.wall - 80); c.commerce = Math.max(0, c.commerce - 40);
+      msg = `🌊 ${nm}에 홍수! 성벽 -80, 상업 -40`;
+    } else if (r < 0.065 && r >= 0.05) {
+      const s = Math.round(c.soldiers * 0.12);
+      c.soldiers -= s; c.order = Math.max(0, c.order - 8);
+      msg = `🤒 ${nm}에 역병! 병사 -${s}, 민심 -8`;
+    }
+    // 민심이 너무 낮으면 폭동
+    if (!msg && c.order < 25 && Math.random() < 0.3) {
+      const s = Math.round(c.soldiers * 0.08);
+      c.soldiers -= s; c.commerce = Math.max(0, c.commerce - 30);
+      msg = `🔥 ${nm}에서 폭동! 병사 -${s}, 상업 -30 (민심을 올리세요)`;
+    }
+    // 민심은 아주 천천히 50 쪽으로 돌아간다
+    if (c.order < 50) c.order += 1; else if (c.order > 70) c.order -= 1;
+    if (msg && mine) cpNews(msg);
+  }
 }
 
 // =====================================================================
@@ -540,63 +1014,76 @@ function cpFinishMonth() {
 // =====================================================================
 function cpAiTurn(f) {
   const fs = cp.factions[f];
-  let attacks = 0;
+  let attacks = 0, schemes = 0;
   const maxAttacks = 1 + (cpCitiesOf(f).length >= 6 ? 1 : 0);
+  const canHitPlayer = cpMonthIndex() > CP_GRACE_MONTHS;
+  // 충성이 낮은 장수에게 포상
+  cpGensOf(f).forEach(id => {
+    if (!CPG[id].ruler && cp.gens[id].loyalty < 60 && fs.gold >= 400) { fs.gold -= 100; cpLoyaltyUp(id, 10); }
+  });
   cpShuffle(cpCitiesOf(f)).forEach(city => {
     const c = cp.cities[city];
     if (c.owner !== f) return; // 이번 턴에 빼앗긴 성
-    const gens = cpShuffle(cpGensIn(city, f));
     const front = CP_ADJ[city].filter(n => cp.cities[n].owner !== f);
     let attacked = false;
-    gens.forEach(gid => {
-      if (cp.gens[gid].city !== city) return;
+    cpShuffle(cpGensIn(city, f)).forEach(gid => {
+      if (cp.gens[gid].city !== city || cp.gens[gid].acted || cp.gens[gid].faction !== f) return;
       // 1) 등용
       const free = cpFreeIn(city);
       if (free.length && fs.gold >= 30 && Math.random() < 0.5) {
         fs.gold -= 30;
         const tid = free[0];
+        cp.gens[gid].acted = true;
         if (Math.random() < cpRecruitChance(gid, tid)) {
           cpJoin(tid, f, city);
-          if (CPG[tid].atk >= 38 || CPG[tid].int >= 85) cpNews(`🤝 ${CP_FACTIONS[f].name}${josa(CP_FACTIONS[f].name, '가')} ${CPG[tid].name}${josa(CPG[tid].name, '를')} 등용했습니다.`);
+          if (CPG[tid].atk >= 38 || CPG[tid].int >= 85) cpNews(`🤝 ${cpFacSpan(f)}${josa(CP_FACTIONS[f].name, '가')} ${CPG[tid].name}${josa(CPG[tid].name, '를')} 등용했습니다.`);
         }
         return;
       }
       // 2) 출진
-      if (front.length && !attacked && attacks < maxAttacks && c.soldiers >= 2500 && Math.random() < 0.6) {
-        const targets = front.filter(t => cp.cities[t].owner !== cp.player || cpMonthIndex() > CP_GRACE_MONTHS);
-        const my = c.soldiers * 0.75 * cpTrainMul(c.train) + CPG[gid].atk * 40;
+      if (front.length && !attacked && attacks < maxAttacks && c.soldiers >= 3000 && Math.random() < 0.5) {
+        const targets = front.filter(t => cp.cities[t].owner !== cp.player || canHitPlayer);
+        const gens = cpSortBy(cpGensIn(city, f).filter(x => !cp.gens[x].acted), 'atk');
+        const main = gens[0], subs = gens.slice(1, gens.length >= 4 ? 3 : gens.length >= 3 ? 2 : 1);
+        const my = c.soldiers * 0.75 * cpTrainMul(c.train) + (CPG[main].atk + cpSubBonus(subs, 'atk')) * 40;
         let best = null, bestScore = 0;
         targets.forEach(t => {
           const sc = my / cpStrength(t);
-          if (sc > 1.3 && sc > bestScore) { best = t; bestScore = sc; }
+          if (sc > 1.4 && sc > bestScore) { best = t; bestScore = sc; }
         });
         if (best) {
           const amt = Math.floor(c.soldiers * 0.75);
-          const gen = cpBest(cpGensIn(city, f), 'atk');
           attacked = true; attacks++;
+          [main, ...subs].forEach(x => { cp.gens[x].acted = true; });
           if (cp.cities[best].owner === cp.player) {
             c.soldiers -= amt;
-            cp.pending.push({ fac: f, gen, from: city, target: best, soldiers: amt, train: c.train });
+            cp.pending.push({ fac: f, gen: main, subs, from: city, target: best, soldiers: amt, train: c.train });
           } else {
-            cpAutoAttack(f, gen, city, best, amt);
+            cpAutoAttack(f, main, subs, city, best, amt);
           }
           return;
         }
       }
-      // 3) 징병
-      if (fs.gold >= 100 && (c.soldiers < (front.length ? 6000 : 2500)) && fs.food > c.soldiers * 0.3) {
-        fs.gold -= 100; cpApplyDev('draft', gid, city); return;
-      }
-      // 4) 훈련
-      if (c.train < 70) { cpApplyDev('train', gid, city); return; }
-      // 5) 개발
-      if (fs.gold >= 50) {
-        const kinds = ['commerce', 'farm', 'wall'].filter(k => c[k] < 999);
-        if (kinds.length) {
-          const k = kinds.sort((a, b) => c[a] - c[b])[0];
-          fs.gold -= 50; cpApplyDev(k, gid, city);
+      // 3) 계략
+      if (front.length && schemes < 1 && fs.gold >= 200 && CPG[gid].int >= 70 && Math.random() < 0.2) {
+        const t = front[cpRand(front.length)];
+        const tc = cp.cities[t];
+        if (tc.owner !== cp.player || canHitPlayer) {
+          schemes++; cp.gens[gid].acted = true;
+          let kind = ['rumor', 'arson'][cpRand(2)], tid = null;
+          if (tc.owner) {
+            const weak = cpGensIn(t, tc.owner).filter(x => !cpIsKin(x)).sort((a, b) => cp.gens[a].loyalty - cp.gens[b].loyalty)[0];
+            if (weak && cp.gens[weak].loyalty < 60 && fs.gold >= 300) { kind = 'bribe'; tid = weak; }
+            else if (weak && Math.random() < 0.4) { kind = 'sow'; tid = weak; }
+          }
+          fs.gold -= CP_SCHEMES[kind].cost;
+          const res = cpRunScheme(kind, gid, city, t, tid);
+          if (res && tc.owner === cp.player) cpNews(`🦊 ${cpFacSpan(f)}의 ${CP_SCHEMES[kind].name}! ${res}`);
+          return;
         }
       }
+      // 4) 내정
+      cpDelegate(city, [gid], f);
     });
     // 후방 성은 병력을 전방으로 보낸다
     if (!front.length && c.soldiers > 2500 && c.owner === f) {
@@ -612,43 +1099,45 @@ function cpAiTurn(f) {
     }
   });
 }
-function cpMonthIndex() { return (cp.year - 195) * 12 + cp.month; }
 
 // AI 끼리 (또는 중립 성) 자동 전투
-function cpAutoAttack(f, gid, from, target, amt, detached) {
+function cpAutoAttack(f, gid, subs, from, target, amt, detached) {
   const t = cp.cities[target];
   const src = cp.cities[from];
   if (!detached && src.owner === f) {
     if (src.soldiers >= amt) src.soldiers -= amt; else { amt = src.soldiers; src.soldiers = 0; }
   }
-  const defGens = t.owner ? cpGensIn(target, t.owner) : [];
-  const dg = defGens.length ? CPG[cpBest(defGens, 'atk')] : CP_GARRISON;
+  const d = cpCityDefenders(target);
+  const dg = CPG[d.main] || CP_GARRISON;
   const ag = CPG[gid];
-  let a = amt, d = t.soldiers;
-  for (let r = 0; r < CP_MAX_ROUNDS && a > 0 && d > 0; r++) {
+  const aAtk = ag.atk + cpSubBonus(subs, 'atk'), aDef = ag.def + cpSubBonus(subs, 'def');
+  const dAtk = dg.atk + cpSubBonus(d.subs, 'atk'), dDef = dg.def + cpSubBonus(d.subs, 'def');
+  let a = amt, dd = t.soldiers;
+  const d0 = Math.max(1, t.soldiers);
+  for (let r = 0; r < CP_MAX_ROUNDS && a > 0 && dd > 0; r++) {
     const res = resolveRound({
       pCmd: CMDS[cpRand(4)], eCmd: CMDS[cpRand(4)], roundBefore: r, rn: r + 1,
-      pAtk: ag.atk, eAtk: dg.atk, pGenDef: ag.def, eGenDef: dg.def, eDmgMul: 1,
+      pAtk: aAtk, eAtk: dAtk, pGenDef: aDef, eGenDef: dDef, eDmgMul: 1,
       combo: 0, consecutive: 1, perks: {}, shield: 0, GT: {}, ET: null,
-      pHpRatio: a / amt, eHpRatio: d / Math.max(1, t.soldiers), advStreak: 0
+      pHpRatio: a / amt, eHpRatio: dd / d0, advStreak: 0
     });
     a -= Math.round(res.pDmg * CP_SCALE * cpTrainMul(t.train));
-    d -= Math.round(res.eDmg * CP_SCALE * cpTrainMul(src.train) * cpWallMul(t.wall));
+    dd -= Math.round(res.eDmg * CP_SCALE * cpTrainMul(src.train) * cpWallMul(t.wall));
   }
-  a = Math.max(0, a); d = Math.max(0, d);
+  a = Math.max(0, a); dd = Math.max(0, dd);
   const oldOwner = t.owner;
-  if (d <= 0 && a > 0) {
-    cpCapture(target, f, gid, a, src.train);
-    cpNews(`⚔️ <span style="color:${cpFacColor(f)}">${CP_FACTIONS[f].name}</span>${josa(CP_FACTIONS[f].name, '가')} ${oldOwner ? `<span style="color:${cpFacColor(oldOwner)}">${CP_FACTIONS[oldOwner].name}</span>의 ` : ''}${CP_CITY[target].name}${josa(CP_CITY[target].name, '를')} 빼앗았습니다.`);
+  if (dd <= 0 && a > 0) {
+    cpCapture(target, f, gid, subs, a, src.train);
+    cpNews(`⚔️ ${cpFacSpan(f)}${josa(CP_FACTIONS[f].name, '가')} ${oldOwner ? cpFacSpan(oldOwner) + '의 ' : ''}${CP_CITY[target].name}${josa(CP_CITY[target].name, '를')} 빼앗았습니다.`);
   } else {
-    t.soldiers = d;
+    t.soldiers = dd;
     if (src.owner === f) src.soldiers += a;
-    if (oldOwner) cpNews(`🛡️ ${CP_FACTIONS[oldOwner].name}${josa(CP_FACTIONS[oldOwner].name, '가')} ${CP_CITY[target].name}에서 ${CP_FACTIONS[f].name}의 공격을 막아냈습니다.`);
+    if (oldOwner) cpNews(`🛡️ ${cpFacSpan(oldOwner)}${josa(CP_FACTIONS[oldOwner].name, '가')} ${CP_CITY[target].name}에서 ${cpFacSpan(f)}의 공격을 막아냈습니다.`);
   }
 }
 
-// 성 점령 처리
-function cpCapture(target, f, gid, soldiers, train) {
+// 성 점령 처리. 붙잡힌 장수 목록을 돌려준다
+function cpCapture(target, f, gid, subs, soldiers, train) {
   const t = cp.cities[target];
   const old = t.owner;
   // 전 주인이 잡아 둔 포로는 풀려나 재야가 된다
@@ -669,12 +1158,13 @@ function cpCapture(target, f, gid, soldiers, train) {
   t.soldiers = soldiers;
   t.train = train;
   t.wall = Math.round(t.wall * 0.8);
-  cp.gens[gid].city = target;
+  t.order = Math.max(20, t.order - 15);
+  [gid, ...(subs || [])].forEach(id => { if (cp.gens[id] && cp.gens[id].faction === f) cp.gens[id].city = target; });
   // 성을 모두 잃은 세력은 멸망
   if (old && cpCitiesOf(old).length === 0) {
     cp.factions[old].alive = false;
     Object.keys(cp.gens).forEach(id => { if (cp.gens[id].faction === old) cp.gens[id].faction = null; });
-    if (old !== cp.player) cpNews(`💀 <span style="color:${cpFacColor(old)}">${CP_FACTIONS[old].name}</span> 세력이 멸망했습니다!`);
+    if (old !== cp.player) cpNews(`💀 ${cpFacSpan(old)} 세력이 멸망했습니다!`);
   }
   return captured;
 }
@@ -682,14 +1172,14 @@ function cpCapture(target, f, gid, soldiers, train) {
 // =====================================================================
 // 수싸움 전투 (공격 / 방어)
 // =====================================================================
-function cpStartAttack(gid, from, target, amt) {
+function cpStartAttack(gid, subs, from, target, amt) {
   const t = cp.cities[target];
   cp.cities[from].soldiers -= amt;
-  cp.gens[gid].acted = true;
-  const defGens = t.owner ? cpGensIn(target, t.owner) : [];
+  [gid, ...subs].forEach(id => { cp.gens[id].acted = true; });
+  const d = cpCityDefenders(target);
   cpBeginBattle({
-    attack: true, from, target, pGen: gid,
-    eGen: defGens.length ? cpBest(defGens, 'atk') : 'garrison',
+    attack: true, from, target, pGen: gid, pSubs: subs,
+    eGen: d.main, eSubs: d.subs,
     pSold: amt, eSold: t.soldiers, pTrain: cp.cities[from].train, eTrain: t.train,
     eFac: t.owner
   });
@@ -697,35 +1187,41 @@ function cpStartAttack(gid, from, target, amt) {
 
 function cpStartDefense(atk) {
   const t = cp.cities[atk.target];
-  const mine = cpGensIn(atk.target, cp.player);
+  const d = cpCityDefenders(atk.target);
   cpBeginBattle({
     attack: false, from: atk.from, target: atk.target,
-    pGen: mine.length ? cpBest(mine, 'atk') : 'garrison', eGen: atk.gen,
+    pGen: d.main, pSubs: d.subs, eGen: atk.gen, eSubs: atk.subs || [],
     pSold: t.soldiers, eSold: atk.soldiers, pTrain: t.train, eTrain: atk.train,
     eFac: atk.fac
   });
 }
 
+function cpbG(id) { return CPG[id] || CP_GARRISON; }
+
 function cpBeginBattle(o) {
   const GT = GEN_TRAITS[o.pGen] || {};
   const n = Math.max(1, 2 - (GT.cardMinus || 0));
-  const pg = CPG[o.pGen] || CP_GARRISON, eg = CPG[o.eGen] || CP_GARRISON;
+  const pg = cpbG(o.pGen), eg = cpbG(o.eGen);
+  const subInt = Math.max(0, ...o.pSubs.map(s => CPG[s].int));
   cb = Object.assign(o, {
     GT, pMax: Math.max(1, o.pSold), eMax: Math.max(1, o.eSold),
+    pAtk: pg.atk + cpSubBonus(o.pSubs, 'atk'), pDef: pg.def + cpSubBonus(o.pSubs, 'def'),
+    eAtk: eg.atk + cpSubBonus(o.eSubs, 'atk'), eDef: eg.def + cpSubBonus(o.eSubs, 'def'),
+    pInt: Math.max(pg.int, subInt), eInt: Math.max(eg.int, ...o.eSubs.map(s => CPG[s].int)),
     pCards: { adv: n, def: n, fln: n, fir: GT.firCards ? Math.max(n, GT.firCards) : n },
     eCards: { adv: 2, def: 2, fln: 2, fir: 2 },
     round: 0, combo: 0, consecutive: 0, lastCmd: null, advStreak: 0, hurtLast: false,
-    scout: 1 + Math.floor(pg.int / 35), scouted: false, busy: false,
-    readSkill: Math.min(0.45, eg.int / 250)
+    scouted: false, busy: false, duelUsed: o.pGen === 'garrison' || o.eGen === 'garrison'
   });
+  cb.scout = 1 + Math.floor(cb.pInt / 35) + o.pSubs.filter(s => CPG[s].int >= 70).length;
+  cb.readSkill = Math.min(0.45, cb.eInt / 250);
   document.getElementById('cpb-log').innerHTML = '';
   showScreen('screen-cp-battle');
   const where = CP_CITY[o.target].name;
   cpbLog(o.attack ? `⚔️ ${where} 공격 개시! ${pg.name} vs ${eg.name}` : `🛡️ ${where} 방어전! ${pg.name} vs ${eg.name}`);
-  if (GT && GEN_TRAITS[o.pGen]) {
-    const ag = ALL_GENERALS.find(x => x.id === o.pGen);
-    if (ag) cpbLog(`✨ ${ag.trait}: ${traitTextPlain(ag.traitDesc, ag.name, eg.name)}`);
-  }
+  if (o.pSubs.length || o.eSubs.length) cpbLog(`🎖️ 부장 보정 — 아군 무력 ${pg.atk}→${cb.pAtk}, 적 무력 ${eg.atk}→${cb.eAtk}`);
+  const ag = ALL_GENERALS.find(x => x.id === o.pGen);
+  if (ag) cpbLog(`✨ ${ag.trait}: ${traitTextPlain(ag.traitDesc, ag.name, eg.name)}`);
   cpbNextRound();
 }
 
@@ -753,9 +1249,8 @@ function cpbNextRound() {
     choices.push(COUNTER_OF[cb.lastCmd], COUNTER_OF[cb.lastCmd]);
   }
   cb.aiCmd = choices[cpRand(choices.length)];
-  // 단서: 지력 차이로 정확도가 달라진다
-  const pg = CPG[cb.pGen] || CP_GARRISON, eg = CPG[cb.eGen] || CP_GARRISON;
-  const acc = Math.max(0.35, Math.min(0.92, 0.55 + (pg.int - eg.int) / 200 + (GT.clueAcc || 0)));
+  // 단서: 지력 차이로 정확도가 달라진다 (부장 지력 포함)
+  const acc = cpClamp(0.55 + (cb.pInt - cb.eInt) / 200 + (GT.clueAcc || 0), 0.35, 0.92);
   const real = Math.random() < acc;
   const hint = real ? cb.aiCmd : getRandomOtherCmd(cb.aiCmd);
   cb.clue = { cmd: hint, real, acc };
@@ -773,16 +1268,18 @@ function cpbScout() {
 }
 
 function cpbRender() {
-  const pg = CPG[cb.pGen] || CP_GARRISON, eg = CPG[cb.eGen] || CP_GARRISON;
+  const pg = cpbG(cb.pGen), eg = cpbG(cb.eGen);
   const pColor = cb.pGen === 'garrison' ? '#57534e' : cpFacColor(cp.player);
   const eColor = cb.eGen === 'garrison' ? '#57534e' : cpFacColor(cb.eFac);
-  const side = (gid, g, color, sold, max, train, tag, cls) => `
+  const side = (g, subs, color, sold, max, train, atk, tag, cls) => `
     <div class="cpb-side ${cls}">
-      <div class="cpb-chibi">${chibiSVG({ id: g.id, name: g.name, atk: g.atk, int: g.int, ruler: g.ruler, color }, 64)}</div>
+      <div class="cpb-chibi">${chibiSVG({ id: g.id, name: g.name, atk: g.atk, int: g.int, ruler: g.ruler, color }, 64)}
+        ${subs.length ? `<div class="cpb-subs">${subs.map(s => `<span title="${CPG[s].name}">${chibiSVG({ id: s, atk: CPG[s].atk, int: CPG[s].int, ruler: CPG[s].ruler, color }, 24)}</span>`).join('')}</div>` : ''}
+      </div>
       <div class="cpb-info">
         <span class="gen-tag ${cls === 'me' ? 'p' : 'e'}">${tag}</span>
-        <div class="cpb-name">${g.name}</div>
-        <div class="cpb-stat">무 ${g.atk} · 통 ${g.def} · 지 ${g.int}</div>
+        <div class="cpb-name">${g.name}${subs.length ? `<small> +${subs.length}</small>` : ''}</div>
+        <div class="cpb-stat">무 ${atk}${atk !== g.atk ? '↑' : ''} · 통 ${g.def} · 지 ${g.int}</div>
         <div class="cpb-sold">👥 ${Math.max(0, Math.round(sold))} <small>/ ${max}</small></div>
         <div class="hp-bar-container"><div class="hp-bar" style="width:${Math.max(0, sold / max * 100)}%"></div></div>
         <div class="cpb-stat">🎯 훈련 ${Math.round(train)}</div>
@@ -790,11 +1287,11 @@ function cpbRender() {
     </div>`;
   const facName = cb.eFac ? CP_FACTIONS[cb.eFac].name : '중립';
   document.getElementById('cpb-sides').innerHTML =
-    side(cb.pGen, pg, pColor, cb.pSold, cb.pMax, cb.pTrain, cb.attack ? '공격 · 아군' : '수비 · 아군', 'me') +
-    side(cb.eGen, eg, eColor, cb.eSold, cb.eMax, cb.eTrain, (cb.attack ? '수비 · ' : '공격 · ') + facName, 'foe');
+    side(pg, cb.pSubs, pColor, cb.pSold, cb.pMax, cb.pTrain, cb.pAtk, cb.attack ? '공격 · 아군' : '수비 · 아군', 'me') +
+    side(eg, cb.eSubs, eColor, cb.eSold, cb.eMax, cb.eTrain, cb.eAtk, (cb.attack ? '수비 · ' : '공격 · ') + facName, 'foe');
   const t = cp.cities[cb.target];
-  document.getElementById('cpb-round').innerText = `${CP_CITY[cb.target].name} · ${cb.round + 1}/${CP_MAX_ROUNDS}라운드`;
-  document.getElementById('cpb-wall').innerText = `🧱 성벽 ${Math.round(t.wall)} (${cb.attack ? '적' : '아군'} 피해 -${Math.round((1 - cpWallMul(t.wall)) * 100)}%)`;
+  document.getElementById('cpb-round').innerText = `${CP_CITY[cb.target].name} · ${cb.round + 1}/${CP_MAX_ROUNDS}R`;
+  document.getElementById('cpb-wall').innerText = `🧱 ${Math.round(t.wall)} (${cb.attack ? '적' : '아군'} 피해 -${Math.round((1 - cpWallMul(t.wall)) * 100)}%)`;
   document.getElementById('cpb-combo').innerText = cb.combo;
   const cards = c => CMDS.map(k => `<span>${cmdIcons[k]}${c[k]}</span>`).join(' ');
   document.getElementById('cpb-cards').innerHTML =
@@ -807,7 +1304,12 @@ function cpbRender() {
   const sb = document.getElementById('cpb-scout');
   sb.innerText = `🔍 정찰 (${cb.scout})`;
   sb.disabled = cb.scouted || cb.scout <= 0;
-  document.getElementById('cpb-retreat').style.display = cb.attack ? '' : 'none';
+  const rb = document.getElementById('cpb-retreat');
+  rb.style.display = cb.attack ? '' : 'none';
+  rb.disabled = cb.busy;
+  const db = document.getElementById('cpb-duel');
+  db.style.display = cb.duelUsed ? 'none' : '';
+  db.disabled = cb.busy;
   CMDS.forEach(k => {
     const b = document.getElementById('cpb-' + k);
     b.querySelector('.cost').innerText = cb.pCards[k];
@@ -822,10 +1324,9 @@ function cpbChoice(pCmd) {
   cb.pCards[pCmd]--; cb.eCards[eCmd]--;
   cb.consecutive = pCmd === cb.lastCmd ? cb.consecutive + 1 : 1;
   cb.advStreak = pCmd === 'adv' ? cb.advStreak + 1 : 0;
-  const pg = CPG[cb.pGen] || CP_GARRISON, eg = CPG[cb.eGen] || CP_GARRISON;
   const res = resolveRound({
     pCmd, eCmd, roundBefore: cb.round, rn: cb.round + 1,
-    pAtk: pg.atk, eAtk: eg.atk, pGenDef: pg.def, eGenDef: eg.def, eDmgMul: 1,
+    pAtk: cb.pAtk, eAtk: cb.eAtk, pGenDef: cb.pDef, eGenDef: cb.eDef, eDmgMul: 1,
     combo: cb.combo, consecutive: cb.consecutive, perks: {}, fireScroll: false, shield: 0,
     GT: cb.GT, ET: null, enemyForceAdv: false, hurtLastRound: cb.hurtLast,
     pHpRatio: cb.pSold / cb.pMax, eHpRatio: cb.eSold / cb.eMax, advStreak: cb.advStreak
@@ -846,7 +1347,7 @@ function cpbChoice(pCmd) {
   cb.round++;
   const titles = {
     win: `${cmdIcons[pCmd]} ${cmdNames[pCmd]} 승리!`, lose: `${cmdIcons[eCmd]} 적의 ${cmdNames[eCmd]}에 패배`,
-    clash: '⚖️ 교착', duel_win: '⚔️ 일기토 승리!', duel_lose: '⚔️ 일기토 패배', draw: '🤝 무승부'
+    clash: '⚖️ 교착', duel_win: '⚔️ 장수 대결 승리!', duel_lose: '⚔️ 장수 대결 패배', draw: '🤝 무승부'
   };
   const title = (titles[res.kind] || '결과') + (res.firstStrike ? ' (낭고지상!)' : '');
   const color = res.winner === 'player' ? 'var(--success)' : res.winner === 'enemy' ? 'var(--danger)' : 'var(--accent)';
@@ -854,19 +1355,122 @@ function cpbChoice(pCmd) {
   cpbLog(`${cb.round}R ${cmdIcons[pCmd]} vs ${cmdIcons[eCmd]} — ${title} (적 -${eLoss}, 아군 -${pLoss})${res.notes}`);
   showRoundPopup(`<span style="color:${color}">${title}</span>`, desc, pCmd, eCmd);
   cpbRender();
-  setTimeout(() => {
-    if (cb.eSold <= 0 && cb.pSold > 0) cpbEnd('win');
-    else if (cb.pSold <= 0) cpbEnd('lose');
-    else if (cb.round >= CP_MAX_ROUNDS) cpbEnd(cb.attack ? 'timeout_atk' : 'timeout_def');
-    else cpbNextRound();
-  }, 1300);
+  setTimeout(cpbAfterRound, 1300);
+}
+
+function cpbAfterRound() {
+  if (!cb) return;
+  if (cb.eSold <= 0 && cb.pSold > 0) cpbEnd('win');
+  else if (cb.pSold <= 0) cpbEnd('lose');
+  else if (cb.round >= CP_MAX_ROUNDS) cpbEnd(cb.attack ? 'timeout_atk' : 'timeout_def');
+  else cpbNextRound();
 }
 
 function cpbRetreat() {
   if (!cb || cb.busy || !cb.attack) return;
-  if (!confirm('후퇴할까요? 남은 병사의 10%를 잃고 돌아갑니다.')) return;
-  cb.pSold = Math.round(cb.pSold * 0.9);
-  cpbEnd('retreat');
+  cpConfirm('🏳️ 후퇴', '남은 병사의 10%를 잃고 돌아갑니다. 후퇴할까요?', '후퇴', () => {
+    cb.pSold = Math.round(cb.pSold * 0.9);
+    cpbEnd('retreat');
+  });
+}
+
+// ---------- 일기토 ----------
+// 강공 > 견제 > 방어 > 강공. 적의 자세(단서)를 보고 고른다. 진 쪽 주장은 부상(무력 -20%), 군사 사기 저하.
+const DUEL_MOVES = {
+  power: { icon: '💥', name: '강공', beats: 'feint' },
+  feint: { icon: '🌀', name: '견제', beats: 'guard' },
+  guard: { icon: '🛡️', name: '방어', beats: 'power' }
+};
+const DUEL_TELLS = {
+  power: '적장이 무기를 크게 치켜든다',
+  feint: '적장의 발놀림이 가볍다',
+  guard: '적장이 자세를 낮추고 웅크린다'
+};
+let cd = null;
+function cpbDuel() {
+  if (!cb || cb.busy || cb.duelUsed) return;
+  cb.duelUsed = true;
+  const pg = cpbG(cb.pGen), eg = cpbG(cb.eGen);
+  // 적장은 자신 있으면 받아들인다
+  const accept = eg.atk >= pg.atk - 4 || Math.random() < 0.35;
+  if (!accept) {
+    const loss = Math.round(cb.eSold * 0.05);
+    cb.eSold -= loss;
+    cpbLog(`⚔️ ${eg.name}${josa(eg.name, '가')} 일기토를 피했다! 적 사기 저하, 적 병사 -${loss}`);
+    cpbRender();
+    return;
+  }
+  cd = { php: 100, ehp: 100, turn: 0, done: false };
+  document.getElementById('cpd-p').innerHTML = chibiSVG({ id: pg.id, atk: pg.atk, int: pg.int, ruler: pg.ruler, color: cpFacColor(cp.player) }, 72);
+  document.getElementById('cpd-e').innerHTML = chibiSVG({ id: eg.id, atk: eg.atk, int: eg.int, ruler: eg.ruler, color: cpFacColor(cb.eFac) }, 72);
+  document.getElementById('cpd-pname').innerText = `${pg.name} (무 ${pg.atk})`;
+  document.getElementById('cpd-ename').innerText = `${eg.name} (무 ${eg.atk})`;
+  document.getElementById('cpd-log').innerHTML = `${pg.name}${josa(pg.name, '와')} ${eg.name}의 일기토!`;
+  cpdNext();
+  openModal('overlay-cp-duel');
+}
+function cpdNext() {
+  const keys = Object.keys(DUEL_MOVES);
+  cd.eMove = keys[cpRand(3)];
+  const real = Math.random() < 0.65;
+  cd.tell = real ? cd.eMove : keys.filter(k => k !== cd.eMove)[cpRand(2)];
+  cpdRender();
+}
+function cpdRender() {
+  document.getElementById('cpd-php').style.width = Math.max(0, cd.php) + '%';
+  document.getElementById('cpd-ehp').style.width = Math.max(0, cd.ehp) + '%';
+  document.getElementById('cpd-tell').innerText = cd.done ? '' : `👁️ ${DUEL_TELLS[cd.tell]}... (65% 정확)`;
+  document.querySelectorAll('.cpd-btn').forEach(b => { b.disabled = cd.done; });
+  document.getElementById('cpd-close').style.display = cd.done ? '' : 'none';
+}
+function cpdMove(m) {
+  if (!cd || cd.done) return;
+  const pg = cpbG(cb.pGen), eg = cpbG(cb.eGen);
+  const e = cd.eMove;
+  const dmg = (w, l) => Math.max(10, Math.round(22 + (w.atk - l.atk) * 1.2));
+  let line;
+  if (m === e) {
+    const pd = Math.max(4, Math.round(8 + (eg.atk - pg.atk) * 0.5)), ed = Math.max(4, Math.round(8 + (pg.atk - eg.atk) * 0.5));
+    cd.php -= pd; cd.ehp -= ed;
+    line = `${DUEL_MOVES[m].icon} 맞부딪힘! 아군 -${pd} · 적 -${ed}`;
+  } else if (DUEL_MOVES[m].beats === e) {
+    const d = dmg(pg, eg); cd.ehp -= d;
+    line = `${DUEL_MOVES[m].icon}${DUEL_MOVES[m].name}${josa(DUEL_MOVES[m].name, '가')} ${DUEL_MOVES[e].icon}${DUEL_MOVES[e].name}${josa(DUEL_MOVES[e].name, '를')} 꺾었다! 적 -${d}`;
+  } else {
+    const d = dmg(eg, pg); cd.php -= d;
+    line = `적의 ${DUEL_MOVES[e].icon}${DUEL_MOVES[e].name}에 ${DUEL_MOVES[m].icon}${DUEL_MOVES[m].name}${josa(DUEL_MOVES[m].name, '가')} 밀렸다! 아군 -${d}`;
+  }
+  cd.turn++;
+  const log = document.getElementById('cpd-log');
+  log.innerHTML = line + '<br>' + log.innerHTML;
+  if (cd.php <= 0 || cd.ehp <= 0 || cd.turn >= 6) {
+    cd.done = true;
+    const win = cd.php > cd.ehp;
+    const tie = cd.php === cd.ehp;
+    if (tie) {
+      log.innerHTML = `🤝 승부가 나지 않았다!<br>` + log.innerHTML;
+    } else if (win) {
+      const loss = Math.round(cb.eSold * 0.15);
+      cb.eSold -= loss; cb.eAtk = Math.round(cb.eAtk * 0.8); cb.combo += 2;
+      log.innerHTML = `🏆 <b>${pg.name} 승리!</b> 적장 부상(무력 -20%), 적 병사 -${loss}, 콤보 +2<br>` + log.innerHTML;
+      cpbLog(`⚔️ 일기토 승리! ${eg.name} 부상, 적 병사 -${loss}`);
+      if (cb.pGen && cp.gens[cb.pGen]) cpLoyaltyUp(cb.pGen, 5);
+    } else {
+      const loss = Math.round(cb.pSold * 0.15);
+      cb.pSold -= loss; cb.pAtk = Math.round(cb.pAtk * 0.8);
+      log.innerHTML = `💥 <b>${pg.name} 패배...</b> 아군 장수 부상(무력 -20%), 아군 병사 -${loss}<br>` + log.innerHTML;
+      cpbLog(`⚔️ 일기토 패배... ${pg.name} 부상, 아군 병사 -${loss}`);
+    }
+    cpdRender();
+    return;
+  }
+  cpdNext();
+}
+function cpdClose() {
+  closeModal('overlay-cp-duel');
+  cd = null;
+  cpbRender();
+  if (cb && (cb.eSold <= 0 || cb.pSold <= 0)) { cb.busy = true; cpbAfterRound(); }
 }
 
 function cpbEnd(result) {
@@ -874,14 +1478,17 @@ function cpbEnd(result) {
   const t = cp.cities[b.target];
   const name = CP_CITY[b.target].name;
   const pS = Math.max(0, Math.round(b.pSold)), eS = Math.max(0, Math.round(b.eSold));
+  const pTeam = [b.pGen, ...b.pSubs].filter(id => cp.gens[id]);
   let title, lines = [];
   if (b.attack) {
     if (result === 'win') {
-      const captured = cpCapture(b.target, cp.player, b.pGen, pS, b.pTrain);
+      const captured = cpCapture(b.target, cp.player, b.pGen, b.pSubs, pS, b.pTrain);
+      pTeam.forEach(id => cpLoyaltyUp(id, 3));
       title = `🏯 ${name} 점령!`;
       lines.push(`${CPG[b.pGen].name}${josa(CPG[b.pGen].name, '가')} ${name}${josa(name, '를')} 차지했습니다. 남은 병사 ${pS}명이 성에 들어갑니다.`);
       if (captured.length) lines.push(`포로: ${captured.map(id => CPG[id].name).join(', ')} — <b>등용</b> 명령으로 데려올 수 있습니다.`);
       if (b.eFac && !cp.factions[b.eFac].alive) lines.push(`💀 ${CP_FACTIONS[b.eFac].name} 세력을 멸망시켰습니다!`);
+      lines.push('점령 직후라 민심이 낮습니다. 시혜로 달래 주세요.');
       cpSel = b.target;
     } else {
       cp.cities[b.from].soldiers += pS;
@@ -892,12 +1499,13 @@ function cpbEnd(result) {
     }
   } else {
     if (result === 'lose') {
-      const captured = cpCapture(b.target, b.eFac, b.eGen, Math.max(100, eS), b.eTrain);
+      const captured = cpCapture(b.target, b.eFac, b.eGen, b.eSubs, Math.max(100, eS), b.eTrain);
       title = `🔥 ${name} 함락`;
       lines.push(`${CP_FACTIONS[b.eFac].name}에게 ${name}${josa(name, '를')} 빼앗겼습니다.`);
       if (captured.length) lines.push(`사로잡힌 장수: ${captured.map(id => CPG[id].name).join(', ')}`);
     } else {
       t.soldiers = pS;
+      pTeam.forEach(id => cpLoyaltyUp(id, 3));
       const src = cp.cities[b.from];
       if (src.owner === b.eFac) src.soldiers += eS;
       title = `🛡️ ${name} 방어 성공!`;
@@ -907,8 +1515,8 @@ function cpbEnd(result) {
   cpSave();
   cpShowMap();
   cpReport(title, lines, () => {
-    if (cpCitiesOf(cp.player).length === CP_CITIES_RAW.length || cpCitiesOf(cp.player).length === 0) { cpFinishMonth(); return; }
-    // 방어전 중이었으면 남은 공격을 이어서 처리
+    const n = cpCitiesOf(cp.player).length;
+    if (n === CP_CITIES_RAW.length || n === 0) { cpFinishMonth(); return; }
     if (!b.attack) cpProcessPending();
   });
 }

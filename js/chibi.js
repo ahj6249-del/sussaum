@@ -1,7 +1,8 @@
 // =====================================================================
-// 귀여운 미니 장수 캐릭터 (치비) 그리기
+// 귀여운 도트(픽셀아트) 장수 캐릭터 그리기
 // ---------------------------------------------------------------------
-// 이미지 파일 없이 SVG 코드로 장수 얼굴·옷·무기를 그린다.
+// 이미지 파일 없이 24×24 칸 도트로 장수 얼굴·옷·무기를 찍고, SVG 로 내보낸다.
+// 칸을 다 찍은 뒤 바깥에 진한 외곽선을 자동으로 둘러 도트 느낌을 낸다.
 // 유명 장수는 CHIBI_LOOKS 에 생김새를 직접 정해 두고,
 // 나머지는 능력치(무력·지력)와 이름으로 자동으로 생김새를 만든다.
 //
@@ -97,7 +98,7 @@ function chibiLook(g) {
   return look;
 }
 
-// 색을 조금 어둡게
+// 색을 조금 어둡게 (amt<0 이면 밝게)
 function chibiShade(hex, amt) {
   const n = parseInt(hex.slice(1), 16);
   const f = v => Math.max(0, Math.min(255, Math.round(v * (1 - amt))));
@@ -105,143 +106,231 @@ function chibiShade(hex, amt) {
   return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
 }
 
-function chibiWeapon(w, front) {
-  const wood = '#7a5230', steel = '#dfe6ee', st = 'stroke-linecap="round"';
-  const shaft = `<line x1="47" y1="62" x2="53" y2="6" stroke="${wood}" stroke-width="2.2" ${st}/>`;
-  if (front) {
-    // 몸 앞에 드는 것
-    if (w === 'fan') return `<g><line x1="47" y1="51" x2="44" y2="43" stroke="${wood}" stroke-width="1.8" ${st}/>
-      <path d="M44 43 L36 31 Q44 25 53 30 Z" fill="#fff" stroke="#cbd5e1" stroke-width="0.8"/>
-      <path d="M44 43 L40 29 M44 43 L45 27 M44 43 L49 28" stroke="#cbd5e1" stroke-width="0.6"/></g>`;
-    if (w === 'sword') return `<g><line x1="47" y1="50" x2="59" y2="28" stroke="${steel}" stroke-width="2.6" ${st}/>
-      <line x1="44" y1="48" x2="50" y2="51" stroke="#a16207" stroke-width="2" ${st}/></g>`;
-    if (w === 'twin') return `<g><line x1="47" y1="50" x2="58" y2="31" stroke="${steel}" stroke-width="2.2" ${st}/>
-      <line x1="17" y1="52" x2="6" y2="33" stroke="${steel}" stroke-width="2.2" ${st}/>
-      <line x1="44" y1="48" x2="50" y2="51" stroke="#a16207" stroke-width="1.8" ${st}/>
-      <line x1="14" y1="51" x2="20" y2="48" stroke="#a16207" stroke-width="1.8" ${st}/></g>`;
-    return '';
+// ---------- 도트 캔버스 ----------
+const PX = 24;
+function pxCanvas() {
+  const grid = [];
+  for (let y = 0; y < PX; y++) grid.push(new Array(PX).fill(null));
+  const set = (x, y, c) => { if (x >= 0 && x < PX && y >= 0 && y < PX) grid[y][x] = c; };
+  return {
+    grid,
+    p: set,
+    pts: (list, c) => list.forEach(([x, y]) => set(x, y, c)),
+    rect: (x0, y0, w, h, c) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) set(x, y, c); },
+    // 가로줄 여러 개: rows = [[y, x시작, x끝], ...]
+    rows: (rows, c) => rows.forEach(([y, a, b]) => { for (let x = a; x <= b; x++) set(x, y, c); })
+  };
+}
+
+// 칠한 칸 바깥에 외곽선 두르기
+function pxOutline(grid, color) {
+  const add = [];
+  for (let y = 0; y < PX; y++) for (let x = 0; x < PX; x++) {
+    if (grid[y][x]) continue;
+    const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
+      const yy = y + dy, xx = x + dx;
+      return yy >= 0 && yy < PX && xx >= 0 && xx < PX && grid[yy][xx] && grid[yy][xx] !== color;
+    });
+    if (n) add.push([x, y]);
   }
-  // 등 뒤로 세워 드는 긴 무기
+  add.forEach(([x, y]) => { grid[y][x] = color; });
+}
+
+// 같은 색이 이어진 가로줄을 사각형 하나로 묶어 SVG 로
+function pxToSVG(grid, size, shadow) {
+  let out = shadow ? `<rect x="6" y="23" width="12" height="1" fill="rgba(0,0,0,0.35)"/>` : '';
+  for (let y = 0; y < PX; y++) {
+    let x = 0;
+    while (x < PX) {
+      const c = grid[y][x];
+      if (!c) { x++; continue; }
+      let w = 1;
+      while (x + w < PX && grid[y][x + w] === c) w++;
+      out += `<rect x="${x}" y="${y}" width="${w}" height="1" fill="${c}"/>`;
+      x += w;
+    }
+  }
+  return `<svg class="chibi pixel" viewBox="0 0 ${PX} ${PX}" width="${size}" height="${size}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${out}</svg>`;
+}
+
+// ---------- 부위별 도트 ----------
+const PX_INK = '#1c1a24', PX_STEEL = '#dfe6ee', PX_STEEL_D = '#94a3b8', PX_WOOD = '#8a5a2b', PX_GOLD = '#facc15';
+
+// 등 뒤 긴 무기 (몸보다 먼저 찍는다)
+function pxWeaponBack(cv, w) {
+  const pole = () => cv.rect(19, 3, 1, 19, PX_WOOD);
   switch (w) {
-    case 'glaive': return `<g>${shaft}<path d="M53 5 Q63 10 59 24 Q56 15 51 13 Z" fill="${steel}" stroke="#94a3b8" stroke-width="0.6"/>
-      <path d="M52 14 Q56 17 55 21" stroke="#2e7d32" stroke-width="1.4" fill="none"/></g>`;
-    case 'spear': return `<g>${shaft}<path d="M53.3 1 L56.5 10 L50.5 9.5 Z" fill="${steel}"/>
-      <path d="M50.5 10 Q49 15 51 17 M53.5 10.5 Q55 15 53 17" stroke="#dc2626" stroke-width="1.6" fill="none"/></g>`;
-    case 'snake': return `<g>${shaft}<path d="M53 1 Q57 4 53.5 7 Q50 10 53.5 12.5" stroke="${steel}" stroke-width="2.6" fill="none" ${st}/>
-      <path d="M50.5 12 Q49 16 51 18" stroke="#dc2626" stroke-width="1.6" fill="none"/></g>`;
-    case 'halberd': return `<g>${shaft}<path d="M53.3 0 L55.5 9 L51 9 Z" fill="${steel}"/>
-      <path d="M53 10 Q61 9 61 16 Q57 12 53 14 Z M53 10 Q46 9 45 15 Q49 12 52.5 14 Z" fill="${steel}" stroke="#94a3b8" stroke-width="0.5"/></g>`;
-    case 'axe': return `<g>${shaft}<path d="M53 8 Q63 6 63 16 Q63 22 52.5 19 Z" fill="${steel}" stroke="#94a3b8" stroke-width="0.6"/></g>`;
-    case 'bow': return `<g><path d="M51 22 Q64 40 51 60" stroke="${wood}" stroke-width="2.4" fill="none" ${st}/>
-      <line x1="51" y1="22" x2="51" y2="60" stroke="#e5e7eb" stroke-width="0.7"/></g>`;
+    case 'spear':
+      pole();
+      cv.pts([[19, 0], [18, 1], [19, 1], [20, 1], [19, 2]], PX_STEEL);
+      cv.pts([[18, 3], [20, 3], [18, 4], [20, 4]], '#dc2626');
+      break;
+    case 'glaive':
+      pole();
+      cv.rows([[1, 19, 20], [2, 19, 21], [3, 19, 21], [4, 20, 21], [5, 20, 21], [6, 21, 21]], PX_STEEL);
+      cv.pts([[20, 3]], PX_STEEL_D);
+      cv.pts([[18, 5], [18, 6]], '#16a34a');
+      break;
+    case 'snake':
+      pole();
+      cv.pts([[19, 0], [20, 1], [19, 2], [18, 3], [19, 4]], PX_STEEL);
+      cv.pts([[18, 5], [20, 5]], '#dc2626');
+      break;
+    case 'halberd':
+      pole();
+      cv.pts([[19, 0], [19, 1], [19, 2]], PX_STEEL);
+      cv.rows([[2, 16, 17], [3, 16, 18], [4, 17, 18], [2, 21, 22], [3, 20, 22], [4, 20, 21]], PX_STEEL);
+      cv.pts([[17, 3], [21, 3]], PX_STEEL_D);
+      break;
+    case 'axe':
+      pole();
+      cv.rows([[2, 20, 21], [3, 20, 22], [4, 20, 22], [5, 20, 22], [6, 20, 21]], PX_STEEL);
+      cv.pts([[22, 4]], PX_STEEL_D);
+      break;
+    case 'bow':
+      cv.pts([[20, 7], [21, 8], [22, 9], [22, 10], [22, 11], [22, 12], [22, 13], [22, 14], [22, 15], [22, 16], [22, 17], [21, 18], [20, 19]], PX_WOOD);
+      cv.rect(20, 8, 1, 11, '#e5e7eb');
+      break;
   }
-  return '';
 }
 
-function chibiHat(look) {
-  const hc = look.hatColor, hair = look.hair;
-  switch (look.hat) {
-    case 'helmet': return `<g>
-      <path d="M14 25 Q13 6 32 5.5 Q51 6 50 25 Q47 18 32 17 Q17 18 14 25 Z" fill="#9aa4b1" stroke="#6b7280" stroke-width="0.8"/>
-      <path d="M15.5 20 Q32 12 48.5 20 L48.5 23 Q32 15.5 15.5 23 Z" fill="${hc}"/>
-      <ellipse cx="32" cy="4.5" rx="3" ry="4" fill="${hc}"/>
-      <circle cx="32" cy="11" r="1.8" fill="#facc15"/></g>`;
-    case 'feather': return `<g>
-      <path d="M27 9 Q15 -3 2 9" stroke="#c0392b" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-      <path d="M37 9 Q49 -3 62 9" stroke="#c0392b" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-      <path d="M14 25 Q13 6 32 5.5 Q51 6 50 25 Q47 18 32 17 Q17 18 14 25 Z" fill="${hc}" stroke="#92400e" stroke-width="0.8"/>
-      <path d="M26 12 L32 7 L38 12 L32 16 Z" fill="#ef4444"/></g>`;
-    case 'scholar': return `<g>
-      <path d="M16 20 Q16 6.5 32 6.5 Q48 6.5 48 20 Q32 14 16 20 Z" fill="${hc}"/>
-      <path d="M22 8.5 L22 14 M28 7 L28 13 M36 7 L36 13 M42 8.5 L42 14" stroke="${chibiShade(hc, -0.6)}" stroke-width="0.8" opacity="0.5"/>
-      <path d="M47 18 Q53 26 50 34" stroke="${hc}" stroke-width="2" fill="none"/></g>`;
-    case 'crown': return `<g>
-      <path d="M15 24 Q15 9 32 9 Q49 9 49 24 Q46 17 32 17 Q18 17 15 24 Z" fill="${hair}"/>
-      <rect x="25" y="3.5" width="14" height="8" rx="1.5" fill="#facc15" stroke="#a16207" stroke-width="0.7"/>
-      <rect x="20" y="2" width="24" height="2.6" rx="1" fill="#1f2937"/>
-      <path d="M21 4.6 L21 9 M24 4.6 L24 8 M40 4.6 L40 8 M43 4.6 L43 9" stroke="#ef4444" stroke-width="1.2" stroke-linecap="round"/></g>`;
-    case 'bandana': return `<g>
-      <path d="M15 24 Q15 8 32 8 Q49 8 49 24 Q46 17 32 17 Q18 17 15 24 Z" fill="${hair}"/>
-      <path d="M15.2 19 Q32 11.5 48.8 19 L48.8 23 Q32 15.5 15.2 23 Z" fill="${hc}"/>
-      <path d="M48 20 Q55 18 57 24 M48 21.5 Q54 24 55 29" stroke="${hc}" stroke-width="2" fill="none" stroke-linecap="round"/></g>`;
-    case 'topknot': return `<g>
-      <circle cx="32" cy="7" r="4.5" fill="${hair}"/>
-      <rect x="25" y="6" width="14" height="1.6" rx="0.8" fill="#facc15"/>
-      <path d="M15 25 Q15 9 32 9 Q49 9 49 25 Q46 17 32 17 Q18 17 15 25 Z" fill="${hair}"/></g>`;
+// 손에 드는 무기 (몸 다음에 찍는다)
+function pxWeaponFront(cv, w) {
+  if (w === 'sword' || w === 'twin') {
+    cv.pts([[19, 15], [20, 14], [21, 13], [22, 12]], PX_STEEL);
+    cv.pts([[18, 15], [19, 16]], '#a16207');
   }
-  return `<path d="M15 25 Q15 9 32 9 Q49 9 49 25 Q46 17 32 17 Q18 17 15 25 Z" fill="${hair}"/>`;
+  if (w === 'twin') {
+    cv.pts([[4, 15], [3, 14], [2, 13], [1, 12]], PX_STEEL);
+    cv.pts([[5, 15], [4, 16]], '#a16207');
+  }
+  if (w === 'fan') {
+    cv.rows([[10, 19, 21], [11, 18, 22], [12, 18, 22], [13, 19, 21], [14, 20, 20]], '#ffffff');
+    cv.pts([[20, 11], [19, 12], [21, 12]], '#cbd5e1');
+    cv.pts([[19, 15], [19, 16]], PX_WOOD);
+  }
 }
 
-function chibiEyes(look) {
-  const ink = '#2b2b2b';
-  const eye = (x, skip) => skip ? '' :
-    `<ellipse cx="${x}" cy="28" rx="2.3" ry="2.9" fill="${ink}"/><circle cx="${x + 0.8}" cy="26.9" r="0.85" fill="#fff"/>`;
-  const patch = look.extra === 'eyepatch';
-  let out = '';
-  if (look.eyes === 'happy') {
-    out = `<path d="M23.5 29 Q26 25.5 28.5 29" stroke="${ink}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-      <path d="M35.5 29 Q38 25.5 40.5 29" stroke="${ink}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
-  } else if (look.eyes === 'calm') {
-    out = `<path d="M23.5 28 Q26 30.5 28.5 28" stroke="${ink}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-      <path d="M35.5 28 Q38 30.5 40.5 28" stroke="${ink}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
+function pxBody(cv, look) {
+  const body = look.color, dark = chibiShade(body, 0.3), light = chibiShade(body, -0.25);
+  if (look.robe) {
+    cv.rows([[14, 7, 16], [15, 7, 16], [16, 6, 17], [17, 6, 17], [18, 6, 17], [19, 6, 17], [20, 6, 17], [21, 6, 17], [22, 7, 16]], body);
+    cv.pts([[10, 14], [11, 15], [12, 15], [13, 14]], light);   // 깃
+    cv.rect(7, 18, 10, 1, dark);                               // 허리띠
+    cv.rect(11, 16, 2, 6, chibiShade(body, 0.12));             // 앞섶
   } else {
-    out = eye(26, patch) + eye(38);
+    cv.rows([[14, 7, 16], [15, 7, 16], [16, 7, 16], [17, 7, 16], [18, 7, 16], [19, 8, 15], [20, 8, 15]], body);
+    cv.rows([[14, 5, 7], [15, 5, 7], [14, 16, 18], [15, 16, 18]], dark);  // 어깨 갑
+    cv.pts([[9, 16], [10, 16], [13, 16], [14, 16]], light);              // 갑옷 비늘
+    cv.rect(7, 18, 10, 1, '#6b4423');                                   // 허리띠
+    cv.pts([[11, 18], [12, 18]], PX_GOLD);
+    cv.rect(8, 21, 3, 2, '#2a2a35'); cv.rect(13, 21, 3, 2, '#2a2a35');  // 다리
+  }
+  // 손
+  cv.rect(5, 16, 2, 2, look.skin);
+  cv.rect(17, 16, 2, 2, look.skin);
+}
+
+function pxHead(cv, look) {
+  const skin = look.skin, hair = look.hair;
+  // 얼굴 (모서리를 깎은 큰 머리)
+  cv.rows([[4, 8, 15], [5, 7, 16], [6, 6, 17], [7, 6, 17], [8, 6, 17], [9, 6, 17], [10, 6, 17], [11, 7, 16], [12, 8, 15], [13, 9, 14]], skin);
+  cv.pts([[5, 8], [18, 8]], skin); // 귀
+  // 기본 머리카락
+  const hairTop = () => {
+    cv.rows([[2, 8, 15], [3, 7, 16], [4, 6, 17], [5, 6, 7], [5, 16, 17], [6, 6, 6], [6, 17, 17], [7, 6, 6], [7, 17, 17]], hair);
+  };
+  const hc = look.hatColor;
+  switch (look.hat) {
+    case 'helmet':
+      cv.rows([[1, 8, 15], [2, 7, 16], [3, 6, 17], [4, 5, 18], [5, 5, 18]], '#9aa4b1');
+      cv.rows([[5, 5, 18]], hc);
+      cv.pts([[6, 6], [6, 7], [17, 6], [17, 7]], '#9aa4b1');           // 볼가리개
+      cv.pts([[11, 0], [12, 0], [11, 1], [12, 1]], hc);                // 술
+      cv.pts([[11, 3], [12, 3]], PX_GOLD);
+      cv.pts([[8, 2], [7, 3]], '#cbd5e1');                             // 반짝
+      break;
+    case 'feather':
+      cv.pts([[10, 2], [9, 1], [8, 0], [7, 0], [6, 0], [5, 1], [4, 1], [3, 2], [2, 3]], '#dc2626');
+      cv.pts([[13, 2], [14, 1], [15, 0], [16, 0], [17, 0], [18, 1], [19, 1], [20, 2], [21, 3]], '#dc2626');
+      cv.rows([[1, 9, 14], [2, 7, 16], [3, 6, 17], [4, 5, 18], [5, 5, 18]], hc);
+      cv.pts([[11, 2], [12, 2], [10, 3], [11, 3], [12, 3], [13, 3], [11, 4], [12, 4]], '#ef4444');
+      cv.pts([[6, 6], [6, 7], [17, 6], [17, 7]], hc);
+      break;
+    case 'scholar':
+      hairTop();
+      cv.rows([[0, 9, 14], [1, 8, 15], [2, 7, 16], [3, 6, 17], [4, 6, 17]], hc);
+      cv.pts([[9, 1], [12, 1], [15, 2]], chibiShade(hc, -0.6));
+      cv.pts([[18, 5], [18, 6], [19, 7], [19, 8], [19, 9]], hc);      // 뒤 끈
+      break;
+    case 'crown':
+      hairTop();
+      cv.rect(6, 0, 12, 1, '#222');
+      cv.rect(9, 1, 6, 3, PX_GOLD);
+      cv.pts([[10, 2], [13, 2]], '#ef4444');
+      cv.pts([[6, 1], [6, 2], [17, 1], [17, 2]], '#ef4444');           // 면류 구슬
+      break;
+    case 'bandana':
+      hairTop();
+      cv.rows([[4, 6, 17], [5, 6, 17]], hc);
+      cv.pts([[18, 5], [19, 6], [20, 6], [19, 7], [20, 8]], hc);       // 매듭 꼬리
+      break;
+    case 'topknot':
+      cv.rows([[0, 10, 13], [1, 10, 13]], hair);
+      cv.rect(9, 1, 6, 1, PX_GOLD);
+      hairTop();
+      break;
+    default:
+      hairTop();
+  }
+}
+
+function pxFace(cv, look) {
+  const ink = PX_INK;
+  const patch = look.extra === 'eyepatch';
+  if (look.eyes === 'happy') {
+    cv.pts([[7, 9], [8, 8], [9, 9]], ink);
+    cv.pts([[14, 9], [15, 8], [16, 9]], ink);
+  } else if (look.eyes === 'calm') {
+    cv.pts([[8, 9], [9, 9], [14, 9], [15, 9]], ink);
+  } else {
+    if (!patch) { cv.pts([[8, 8], [8, 9], [9, 9]], ink); cv.p(9, 8, '#ffffff'); }
+    cv.pts([[14, 8], [14, 9], [15, 9]], ink); cv.p(15, 8, '#ffffff');
     if (look.eyes === 'fierce') {
-      out += `<path d="M22.5 23 L29 25" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>
-        <path d="M41.5 23 L35 25" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>`;
+      cv.pts([[7, 6], [8, 6], [9, 7]], ink);
+      cv.pts([[16, 6], [15, 6], [14, 7]], ink);
     }
   }
   if (patch) {
-    out += `<path d="M16 22 L48 27" stroke="#111" stroke-width="1"/><ellipse cx="26" cy="28" rx="3.6" ry="3.4" fill="#111"/>`;
+    cv.rows([[7, 6, 17]], ink);
+    cv.rect(7, 8, 3, 2, ink);
   }
-  return out;
-}
-
-function chibiBeard(look) {
-  const c = look.beardColor;
-  switch (look.beard) {
-    case 'long': return `<path d="M21.5 32 Q23 43 32 57 Q41 43 42.5 32 Q37.5 38.5 32 38.5 Q26.5 38.5 21.5 32 Z" fill="${c}"/>
-      <path d="M27 34 Q30 32.5 32 34 Q34 32.5 37 34" stroke="${c}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
-    case 'bushy': return `<path d="M17.5 29 L19.5 36 L22.5 34 L24.5 40 L28 37 L32 42 L36 37 L39.5 40 L41.5 34 L44.5 36 L46.5 29 Q40 37.5 32 37.5 Q24 37.5 17.5 29 Z" fill="${c}"/>
-      <path d="M27 33.5 Q30 32 32 33.8 Q34 32 37 33.5" stroke="${c}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
-    case 'short': return `<path d="M29.5 36.5 Q32 42 34.5 36.5 Q32 37.8 29.5 36.5 Z" fill="${c}"/>
-      <path d="M27.5 33.4 Q30 32.4 32 33.6 Q34 32.4 36.5 33.4" stroke="${c}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`;
+  cv.pts([[7, 10], [16, 10]], '#ff8a9a');  // 볼 터치
+  const bc = look.beardColor;
+  if (look.beard === 'long') {
+    cv.rows([[11, 8, 15], [12, 8, 15], [13, 9, 14], [14, 9, 14], [15, 10, 13], [16, 10, 13], [17, 11, 12]], bc);
+    cv.pts([[10, 10], [11, 10], [12, 10], [13, 10]], bc);
+  } else if (look.beard === 'bushy') {
+    cv.rows([[10, 6, 6], [10, 17, 17], [11, 6, 17], [12, 7, 16], [13, 8, 15]], bc);
+    cv.pts([[8, 14], [10, 14], [13, 14], [15, 14]], bc);
+    cv.pts([[10, 10], [13, 10]], bc);
+  } else {
+    if (look.beard === 'short') {
+      cv.pts([[9, 11], [10, 11], [13, 11], [14, 11]], bc);  // 콧수염
+      cv.pts([[11, 13], [12, 13], [11, 14]], bc);           // 염소수염
+    }
+    cv.pts([[11, 11], [12, 11]], '#9b3b3b');                // 입
   }
-  return '';
 }
 
 function chibiSVG(g, size) {
   const look = chibiLook(g || {});
-  const s = size || 48;
-  const body = look.color, dark = chibiShade(body, 0.3);
-  const skin = look.skin;
-  const torso = look.robe
-    ? `<path d="M19 45 Q19 39 26 38.5 L38 38.5 Q45 39 45 45 L47 61 Q32 64 17 61 Z" fill="${body}" stroke="${dark}" stroke-width="0.8"/>
-       <path d="M27 39 L32 48 L37 39" stroke="${dark}" stroke-width="1.2" fill="none"/>
-       <rect x="20" y="50" width="24" height="2.4" fill="${dark}"/>`
-    : `<path d="M20 46 Q20 40 26 39 L38 39 Q44 40 44 46 L45 58 Q32 62 19 58 Z" fill="${body}" stroke="${dark}" stroke-width="0.8"/>
-       <path d="M24 44 L40 44 M23.5 48 L40.5 48" stroke="${dark}" stroke-width="0.8" opacity="0.6"/>
-       <rect x="20.5" y="50.5" width="23" height="3" rx="1" fill="#6b4423"/>
-       <circle cx="32" cy="52" r="1.6" fill="#facc15"/>
-       <ellipse cx="20" cy="42.5" rx="5" ry="3.6" fill="${dark}"/>
-       <ellipse cx="44" cy="42.5" rx="5" ry="3.6" fill="${dark}"/>`;
-  return `<svg class="chibi" viewBox="0 0 64 64" width="${s}" height="${s}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <ellipse cx="32" cy="62" rx="16" ry="2" fill="rgba(0,0,0,0.35)"/>
-    ${chibiWeapon(look.weapon, false)}
-    <rect x="24.5" y="56" width="6" height="6" rx="1.5" fill="#1f2937"/>
-    <rect x="33.5" y="56" width="6" height="6" rx="1.5" fill="#1f2937"/>
-    ${torso}
-    <circle cx="17" cy="52" r="3.4" fill="${skin}"/>
-    <circle cx="47" cy="50.5" r="3.4" fill="${skin}"/>
-    <circle cx="16.5" cy="28" r="2.6" fill="${skin}"/>
-    <circle cx="47.5" cy="28" r="2.6" fill="${skin}"/>
-    <circle cx="32" cy="26" r="16" fill="${skin}"/>
-    ${chibiHat(look)}
-    ${chibiEyes(look)}
-    <ellipse cx="22.5" cy="32.3" rx="2.6" ry="1.5" fill="#ff8a9a" opacity="0.55"/>
-    <ellipse cx="41.5" cy="32.3" rx="2.6" ry="1.5" fill="#ff8a9a" opacity="0.55"/>
-    ${chibiBeard(look)}
-    ${look.beard === 'long' || look.beard === 'bushy' ? '' : `<path d="M30 34.6 Q32 36.3 34 34.6" stroke="#7a3b2e" stroke-width="1.2" fill="none" stroke-linecap="round"/>`}
-    ${chibiWeapon(look.weapon, true)}
-  </svg>`;
+  const cv = pxCanvas();
+  pxWeaponBack(cv, look.weapon);
+  pxBody(cv, look);
+  pxHead(cv, look);
+  pxFace(cv, look);
+  pxWeaponFront(cv, look.weapon);
+  pxOutline(cv.grid, PX_INK);
+  return pxToSVG(cv.grid, size || 48, true);
 }
