@@ -509,6 +509,18 @@
         border-color: var(--success);
         background: rgba(42,157,143,0.05);
       }
+      .shop-trait-line {
+        margin-top: 4px;
+        font-size: 0.66rem;
+        line-height: 1.35;
+        color: var(--text-dim);
+        background: rgba(42,157,143,0.12);
+        border-left: 3px solid var(--success);
+        border-radius: 4px;
+        padding: 3px 6px;
+        word-break: keep-all;
+      }
+      .shop-trait-line strong { color: var(--success); font-size: 0.7rem; }
 
       /* 팝업 오버레이 */
       .overlay {
@@ -2104,19 +2116,20 @@
 
           html += `
             <div class="general-shop-card ${isUnlocked ? 'owned' : ''}">
-              <div style="flex:1;">
-                <div style="display:flex; align-items:center; gap:6px;">
+              <div style="flex:1; min-width:0;">
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                   <strong style="font-size:0.9rem;">${g.name}</strong>
                   <span style="font-size:0.65rem; color:var(--accent);">(${g.type})</span>
                   ${isActive ? '<span style="font-size:0.6rem; background:var(--success); color:white; padding:1px 5px; border-radius:4px; font-weight:700;">출전중</span>' : ''}
                 </div>
                 <div style="font-size:0.72rem; color:var(--text-dim); margin-top:2px;">
-                  ⚔️ 공: <strong>${genStat.atk}</strong> | 🛡️ 방: <strong>${genStat.def}</strong> (Lv.${genStat.level})<br>
-                  <span style="color:var(--success); font-size:0.68rem; font-weight:700;">${g.trait}</span>
-                  <span style="color:var(--text-dim); font-size:0.64rem;"> — ${g.traitDesc}</span>
+                  ⚔️ 공: <strong>${genStat.atk}</strong> | 🛡️ 방: <strong>${genStat.def}</strong> (Lv.${genStat.level})
+                </div>
+                <div class="shop-trait-line">
+                  <strong>${g.trait}</strong> · ${g.traitDesc}
                 </div>
               </div>
-              <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-end;">
+              <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-end; flex-shrink:0;">
                 ${isUnlocked ? `
                   ${!isActive ? `<button class="btn secondary" style="width:auto; padding:5px 10px; font-size:0.7rem;" onclick="setActiveGeneral('${g.id}')">출전</button>` : ''}
                   <button class="btn" style="width:auto; padding:5px 10px; font-size:0.7rem;" onclick="upgradeGeneral('${g.id}', ${upgradeCost})">강화 (${upgradeCost}G)</button>
