@@ -982,9 +982,9 @@
 
       const bosses = {
         5:  { name: "동탁 군세", title: "폭군 승상", hp: 340, atk: 38, def: 18, readSkill: 0.45, genName: "동탁", genAtk: 46, genDef: 20, trait: "폭군의 위압" },
-        10: { name: "여포 군세", title: "천하무적 비장", hp: 1150, atk: 82, def: 34, readSkill: 0.78, genName: "여포", genAtk: 92, genDef: 32, trait: "귀신무쌍: 치명적 무력" },
-        15: { name: "조조 군세", title: "난세의 간웅", hp: 2600, atk: 118, def: 50, readSkill: 0.86, genName: "조조", genAtk: 132, genDef: 46, trait: "천하통일: 완벽한 통솔" },
-        20: { name: "여포 진군", title: "무쌍의 폭풍", hp: 4700, atk: 155, def: 68, readSkill: 0.90, genName: "여포", genAtk: 172, genDef: 60, trait: "무쌍난무: 압도적 무력" }
+        10: { name: "여포 군세", title: "천하무적 비장", hp: 1250, atk: 84, def: 33, readSkill: 0.34, genName: "여포", genAtk: 94, genDef: 31, trait: "귀신무쌍: 치명적 무력" },
+        15: { name: "조조 군세", title: "난세의 간웅", hp: 3100, atk: 122, def: 48, readSkill: 0.38, genName: "조조", genAtk: 138, genDef: 45, trait: "천하통일: 완벽한 통솔" },
+        20: { name: "여포 진군", title: "무쌍의 폭풍", hp: 6200, atk: 165, def: 64, readSkill: 0.42, genName: "여포", genAtk: 190, genDef: 58, trait: "무쌍난무: 압도적 무력" }
       };
 
       const normalEnemies = [
@@ -1018,10 +1018,10 @@
           let info = normalEnemies[(w - 1) % normalEnemies.length];
           // 난이도 곡선: 1~5웨이브는 기존 그대로, 6웨이브부터 가파르게 상승
           let over = Math.max(0, w - 5);
-          let hpVal = 100 + w * 28 + over * 28 + over * over * 8;
+          let hpVal = 100 + w * 28 + over * 38 + over * over * 9;
           let atkVal = 20 + w * 4 + over * 2;
-          let defVal = 6 + Math.floor(w * 1.6) + Math.floor(over * 1.3);
-          let readVal = Math.min(0.90, 0.55 + (w - 1) * 0.035 + over * 0.022);
+          let defVal = 6 + Math.floor(w * 1.6) + Math.floor(over * 1.15);
+          let readVal = Math.min(0.42, 0.28 + (w - 1) * 0.010);
           let genAtkVal = 20 + Math.floor(w * 4.5) + over * 3;
           let genDefVal = 7 + Math.floor(w * 1.5) + Math.floor(over * 1);
           state.enemy = {
@@ -1461,6 +1461,8 @@
         let pGenStat = state.generals[state.player.activeGeneralId] || { atk: activeGenData.atk };
         let pAtkVal = pGenStat.atk + Math.floor(state.player.atk * 0.3);
         let eAtkVal = state.enemy.generalAtk + Math.floor(state.enemy.atk * 0.3);
+        // 적 타격 배율: 5웨이브까지 1.0, 이후 웨이브마다 상승 (읽기 대신 타격으로 압박)
+        let eDmgMul = 1 + Math.max(0, state.wave - 5) * 0.045;
 
         const matchupNames = {
           'adv': '진격 > 버티기',
@@ -1498,7 +1500,7 @@
           state.combo = 0;
           state.consecutiveCount = 0;
 
-          let baseDmg = eAtkVal * 1.2;
+          let baseDmg = eAtkVal * 1.2 * eDmgMul;
           pDmg = Math.round(baseDmg - (pGenStat.def * 0.4));
           pDmg = Math.max(12, pDmg);
 
@@ -1522,7 +1524,7 @@
     state.combo = 0;
     state.consecutiveCount = 0;
 
-    pDmg = Math.max(8, Math.round(eAtkVal * 0.5 - pGenStat.def * 0.2));
+    pDmg = Math.max(8, Math.round(eAtkVal * 0.5 * eDmgMul - pGenStat.def * 0.2));
     eDmg = Math.max(8, Math.round(pAtkVal * 0.5 - state.enemy.generalDef * 0.2));
 
     if (state.items.shield > 0) {
@@ -1552,7 +1554,7 @@
           } else if (pAtkVal < eAtkVal) {
             roundWinner = 'enemy';
             state.consecutiveCount = 0;
-            pDmg = Math.round(((eAtkVal - pAtkVal) * 1.5 + 15) * (1 + perkLevel('critUp') * 0.30));
+            pDmg = Math.round((((eAtkVal - pAtkVal) * 1.5 + 15) * eDmgMul) * (1 + perkLevel('critUp') * 0.30));
 
             if (state.items.shield > 0) {
               state.items.shield--;
